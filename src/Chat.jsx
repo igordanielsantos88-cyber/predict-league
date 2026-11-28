@@ -1,314 +1,17 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
+import IconePainel from './IconePainel'
+import './chat.css'
 
 const COMPETICAO_ID = '549b62f6-1f54-48db-b002-adb0e4754642'
 
-const estilos = `
-  .pl-chat {
-    width: 100%;
-    max-width: 950px;
-    margin: 0 auto;
-    color: #f8fafc;
-    font-family: Arial, sans-serif;
-    min-width: 0;
-  }
 
-  .pl-chat * {
-    box-sizing: border-box;
-  }
-
-  .pl-chat-titulo {
-    color: #e8c76a;
-    font-size: clamp(23px, 4vw, 29px);
-    margin: 0 0 10px;
-  }
-
-  .pl-chat-subtitulo {
-    color: #94a3b8;
-    font-size: 14px;
-    line-height: 1.6;
-    margin-bottom: 24px;
-  }
-
-  .pl-chat-abas {
-    display: flex;
-    gap: 10px;
-    margin-bottom: 20px;
-    flex-wrap: wrap;
-  }
-
-  .pl-chat-aba {
-    border: 1px solid #594821;
-    background: #1b2535;
-    color: #cbd5e1;
-    padding: 12px 18px;
-    border-radius: 11px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: .2s;
-  }
-
-  .pl-chat-aba.ativa {
-    background: linear-gradient(135deg, #f0d477, #c69c32);
-    color: #211806;
-    border-color: #d4af37;
-  }
-
-  .pl-chat-aba:hover:not(.ativa) {
-    border-color: #d4af37;
-    color: #f0d477;
-  }
-
-  .pl-chat-seletor {
-    background: #151e2c;
-    border: 1px solid #594821;
-    border-radius: 14px;
-    padding: 18px;
-    margin-bottom: 20px;
-  }
-
-  .pl-chat-seletor label {
-    display: block;
-    color: #e8c76a;
-    font-weight: bold;
-    font-size: 13px;
-    margin-bottom: 10px;
-  }
-
-  .pl-chat-seletor select {
-    width: 100%;
-    padding: 13px;
-    border: 1px solid #475569;
-    background: #0d1523;
-    color: #f8fafc;
-    border-radius: 9px;
-    font-size: 14px;
-  }
-
-  .pl-chat-painel {
-    background: #111827;
-    border: 1px solid #594821;
-    border-radius: 18px;
-    overflow: hidden;
-  }
-
-  .pl-chat-cabecalho {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 18px 20px;
-    background: linear-gradient(135deg, #222d3e, #171f2d);
-    border-bottom: 1px solid #594821;
-  }
-
-  .pl-chat-cabecalho-icone {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    width: 43px;
-    height: 43px;
-    flex-shrink: 0;
-    border-radius: 50%;
-    background: #d4af3720;
-    border: 1px solid #d4af3750;
-    font-size: 22px;
-  }
-
-  .pl-chat-cabecalho-nome {
-    color: #f0d477;
-    font-size: 16px;
-    font-weight: bold;
-    overflow-wrap: anywhere;
-  }
-
-  .pl-chat-cabecalho-descricao {
-    color: #94a3b8;
-    font-size: 12px;
-    margin-top: 5px;
-  }
-
-  .pl-chat-mensagens {
-    height: 420px;
-    overflow-y: auto;
-    padding: 20px;
-    display: flex;
-    flex-direction: column;
-    gap: 13px;
-    background: #0c1422;
-  }
-
-  .pl-chat-mensagem {
-    display: flex;
-    justify-content: flex-start;
-  }
-
-  .pl-chat-mensagem.minha {
-    justify-content: flex-end;
-  }
-
-  .pl-chat-balao {
-    max-width: 78%;
-    min-width: 100px;
-    background: #1b2535;
-    border: 1px solid #334155;
-    border-radius: 15px 15px 15px 4px;
-    padding: 12px 15px;
-    overflow-wrap: anywhere;
-  }
-
-  .pl-chat-mensagem.minha .pl-chat-balao {
-    background: linear-gradient(135deg, #3c321d, #292719);
-    border-color: #8f722e;
-    border-radius: 15px 15px 4px 15px;
-  }
-
-  .pl-chat-autor {
-    color: #e8c76a;
-    font-size: 12px;
-    font-weight: bold;
-    margin-bottom: 7px;
-  }
-
-  .pl-chat-texto {
-    color: #f1f5f9;
-    font-size: 14px;
-    line-height: 1.6;
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-  }
-
-  .pl-chat-data {
-    color: #94a3b8;
-    font-size: 10px;
-    margin-top: 9px;
-    text-align: right;
-  }
-
-  .pl-chat-vazio {
-    margin: auto;
-    text-align: center;
-    color: #94a3b8;
-    font-size: 14px;
-    line-height: 1.7;
-    padding: 25px;
-  }
-
-  .pl-chat-vazio-icone {
-    font-size: 38px;
-    margin-bottom: 13px;
-  }
-
-  .pl-chat-formulario {
-    display: flex;
-    gap: 10px;
-    padding: 16px;
-    background: #172235;
-    border-top: 1px solid #334155;
-  }
-
-  .pl-chat-input {
-    flex: 1;
-    min-width: 0;
-    padding: 13px 15px;
-    border: 1px solid #475569;
-    border-radius: 10px;
-    background: #0d1523;
-    color: #f8fafc;
-    font-size: 14px;
-    outline: none;
-  }
-
-  .pl-chat-input:focus {
-    border-color: #d4af37;
-  }
-
-  .pl-chat-input::placeholder {
-    color: #64748b;
-  }
-
-  .pl-chat-enviar {
-    border: none;
-    border-radius: 10px;
-    background: linear-gradient(135deg, #f0d477, #c69c32);
-    color: #211806;
-    padding: 12px 20px;
-    font-weight: bold;
-    cursor: pointer;
-    white-space: nowrap;
-  }
-
-  .pl-chat-enviar:hover:not(:disabled) {
-    filter: brightness(1.08);
-  }
-
-  .pl-chat-enviar:disabled {
-    opacity: .45;
-    cursor: not-allowed;
-  }
-
-  .pl-chat-rodape {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    flex-wrap: wrap;
-    padding: 10px 16px;
-    background: #131c2b;
-    color: #94a3b8;
-    font-size: 11px;
-  }
-
-  .pl-chat-erro {
-    padding: 14px;
-    margin-bottom: 15px;
-    border-radius: 10px;
-    border: 1px solid #ef444460;
-    background: #ef444410;
-    color: #fca5a5;
-    font-size: 13px;
-  }
-
-  @media (max-width: 600px) {
-    .pl-chat-abas {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-    }
-
-    .pl-chat-aba {
-      padding: 12px 8px;
-      font-size: 12px;
-    }
-
-    .pl-chat-mensagens {
-      height: 380px;
-      padding: 13px;
-    }
-
-    .pl-chat-balao {
-      max-width: 90%;
-      padding: 11px 12px;
-    }
-
-    .pl-chat-formulario {
-      padding: 10px;
-      gap: 7px;
-    }
-
-    .pl-chat-input {
-      padding: 12px 10px;
-      font-size: 13px;
-    }
-
-    .pl-chat-enviar {
-      padding: 12px;
-      font-size: 12px;
-    }
-
-    .pl-chat-cabecalho {
-      padding: 15px;
-    }
-  }
-`
+const diaChat = new Intl.DateTimeFormat('pt-PT', { day:'numeric', month:'long', year:'numeric', timeZone:'Europe/Lisbon' })
+const horaChat = new Intl.DateTimeFormat('pt-PT', { hour:'2-digit', minute:'2-digit', timeZone:'Europe/Lisbon' })
+function dataValida(valor) { const data = new Date(valor); return valor && Number.isFinite(data.getTime()) ? data : null }
+function diaMensagem(valor) { const data = dataValida(valor); return data ? diaChat.format(data) : '' }
+function iniciaisChat(nome) { return String(nome || 'Participante').trim().split(/\s+/).slice(0,2).map(p => Array.from(p)[0] || '').join('').toLocaleUpperCase('pt-PT') || 'P' }
 
 function Chat() {
   const [tipoChat, setTipoChat] = useState('geral')
@@ -549,45 +252,25 @@ function Chat() {
     )
   }
 
-  function formatarData(data) {
-    if (!data) return ''
-
-    const dataFormatada = new Date(data)
-
-    if (Number.isNaN(dataFormatada.getTime())) {
-      return ''
-    }
-
-    return dataFormatada.toLocaleString('pt-PT', {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit'
-    })
-  }
 
   return (
     <div className="pl-chat">
-      <style>{estilos}</style>
-
-      <h2 className="pl-chat-titulo">
-        💬 Chat Predict League
-      </h2>
+      <header className="pl-chat-header"><p className="pl-chat-kicker">Comunidade</p><h2 className="pl-chat-titulo">Conversas da liga</h2></header>
 
       <p className="pl-chat-subtitulo">
         Partilha opiniões, comenta os jogos
         e conversa com os outros participantes.
       </p>
 
-      <div className="pl-chat-abas">
+      <div className="pl-chat-abas" role="group" aria-label="Tipo de conversa">
         <button
           type="button"
           className={
             `pl-chat-aba ${tipoChat === 'geral' ? 'ativa' : ''}`
           }
-          onClick={() => mudarChat('geral')}
+          aria-pressed={tipoChat === 'geral'} disabled={aEnviar} onClick={() => mudarChat('geral')}
         >
-          🌍 Chat Geral
+          <IconePainel nome="chat" tamanho={20} /> Chat geral
         </button>
 
         <button
@@ -595,21 +278,21 @@ function Chat() {
           className={
             `pl-chat-aba ${tipoChat === 'jogos' ? 'ativa' : ''}`
           }
-          onClick={() => mudarChat('jogos')}
+          aria-pressed={tipoChat === 'jogos'} disabled={aEnviar} onClick={() => mudarChat('jogos')}
         >
-          ⚽ Chat por Jogo
+          <IconePainel nome="prognosticos" tamanho={20} /> Por jogo
         </button>
       </div>
 
       {tipoChat === 'jogos' && (
         <div className="pl-chat-seletor">
           <label htmlFor="pl-chat-jogo">
-            ⚽ Seleciona um jogo
+            Escolher jogo
           </label>
 
           <select
             id="pl-chat-jogo"
-            value={jogoSelecionado}
+            value={jogoSelecionado} disabled={aEnviar}
             onChange={e => {
               setJogoSelecionado(e.target.value)
               setMensagem('')
@@ -638,7 +321,7 @@ function Chat() {
       <section className="pl-chat-painel">
         <div className="pl-chat-cabecalho">
           <div className="pl-chat-cabecalho-icone">
-            {tipoChat === 'geral' ? '🌍' : '⚽'}
+            <IconePainel nome={tipoChat === 'geral' ? 'chat' : 'prognosticos'} tamanho={24} />
           </div>
 
           <div>
@@ -664,7 +347,7 @@ function Chat() {
         >
           {tipoChat === 'jogos' && !matchId ? (
             <div className="pl-chat-vazio">
-              <div className="pl-chat-vazio-icone">⚽</div>
+              <div className="pl-chat-vazio-icone"><IconePainel nome="prognosticos" tamanho={34} /></div>
               Seleciona um jogo para abrir a conversa.
             </div>
           ) : aCarregar ? (
@@ -673,34 +356,27 @@ function Chat() {
             </div>
           ) : mensagens.length === 0 ? (
             <div className="pl-chat-vazio">
-              <div className="pl-chat-vazio-icone">💬</div>
+              <div className="pl-chat-vazio-icone"><IconePainel nome="chat" tamanho={34} /></div>
               Ainda não existem mensagens nesta conversa.
               <div>Sê o primeiro a escrever!</div>
             </div>
           ) : (
-            mensagens.map(msg => {
+            mensagens.map((msg, indice) => {
               const minha = mensagemMinha(msg)
 
+              const dia = diaMensagem(msg.criada_em)
+              const mostrarDia = dia && (indice === 0 || dia !== diaMensagem(mensagens[indice - 1].criada_em))
+              const autor = msg.jogador || 'Participante'
+              const data = dataValida(msg.criada_em)
               return (
-                <div
-                  key={msg.id}
-                  className={
-                    `pl-chat-mensagem ${minha ? 'minha' : ''}`
-                  }
-                >
-                  <div className="pl-chat-balao">
-                    <div className="pl-chat-autor">
-                      {minha
-                        ? 'Tu'
-                        : `👤 ${msg.jogador || 'Participante'}`}
-                    </div>
-
-                    <div className="pl-chat-texto">
-                      {msg.mensagem}
-                    </div>
-
-                    <div className="pl-chat-data">
-                      {formatarData(msg.criada_em)}
+                <div key={msg.id} className="pl-chat-item">
+                  {mostrarDia && <div className="pl-chat-dia"><span>{dia}</span></div>}
+                  <div className={`pl-chat-mensagem ${minha ? 'minha' : ''}`}>
+                    {!minha && <span className="pl-chat-avatar" aria-hidden="true">{iniciaisChat(autor)}</span>}
+                    <div className="pl-chat-balao">
+                      <div className="pl-chat-autor">{minha ? 'Tu' : autor}</div>
+                      <div className="pl-chat-texto">{msg.mensagem}</div>
+                      <div className="pl-chat-data">{data && <time dateTime={data.toISOString()}>{horaChat.format(data)}</time>}</div>
                     </div>
                   </div>
                 </div>
@@ -718,7 +394,7 @@ function Chat() {
           <input
             className="pl-chat-input"
             type="text"
-            placeholder="Escreve uma mensagem..."
+            aria-label="Escreve uma mensagem" placeholder="Escreve uma mensagem..."
             value={mensagem}
             onChange={e => setMensagem(e.target.value)}
             maxLength={1000}
@@ -737,12 +413,12 @@ function Chat() {
               (tipoChat === 'jogos' && !matchId)
             }
           >
-            {aEnviar ? 'A enviar...' : '➤ Enviar'}
+            <IconePainel nome="enviar" tamanho={21} /><span>{aEnviar ? 'A enviar...' : 'Enviar'}</span>
           </button>
         </form>
 
         <div className="pl-chat-rodape">
-          <span>💬 Predict League</span>
+          <span>Predict League · Comunidade</span>
           <span>{mensagem.length}/1000 caracteres</span>
         </div>
       </section>
