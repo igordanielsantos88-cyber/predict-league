@@ -237,39 +237,3 @@ button.pl-stat:focus-visible, .pl-barra button:focus-visible { outline: 2px soli
   padding: clamp(14px, 3.5vw, 22px);
 }
 .pl-dashboard .pl-secao .pn-nova { border-left: 4px solid #f0d477; }
-
-.pl-dashboard .pl-liga .pl-liga-tabela { font-variant-numeric: tabular-nums; }
-.pl-dashboard .pl-liga .pl-liga-tabela th { background: #1d293c; }
-.pl-dashboard .pl-liga .pl-liga-tabela td { border-color: var(--pl-borda); }
-.pl-dashboard .pl-liga .pl-liga-tabela .pl-liga-eu {
-  background: #3a3020;
-  outline: none;
-}
-.pl-liga .pl-liga-eu td:first-child { box-shadow: inset 3px 0 #f0d477; }
-.pl-liga-posicao { display: flex; align-items: center; justify-content: center; gap: 5px; }
-.pl-liga-posicao-numero, .pl-liga-movimento {
-  display: inline-grid;
-  place-items: center;
-  padding: 4px 6px;
-  min-width: 30px;
-  border-radius: 7px;
-  background: #26354a;
-  color: #e2e8f0;
-  font-size: 12px;
-  font-weight: 750;
-}
-.pl-liga-primeiro .pl-liga-posicao-numero { background: #5c461b; color: #ffe2a0; }
-.pl-liga-segundo .pl-liga-posicao-numero { background: #3c4b61; color: #f1f5f9; }
-.pl-liga-terceiro .pl-liga-posicao-numero { background: #54362c; color: #fed7aa; }
-.pl-liga-movimento.subiu { background: #193630; color: #a7f3d0; }
-.pl-liga-movimento.desceu { background: #452731; color: #fecdd3; }
-.pl-liga-detalhe-movel { display: none; }
-.pl-liga-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-
-@media (max-width: 600px) {
-  .pl-dashboard .pl-secao .pl-liga-tabela { min-width: 0; }
-  .pl-dashboard .pl-liga .pl-liga-tabela :is(th, td) { padding: 11px 6px; }
-  .pl-liga-posicao { flex-direction: column; }
-  .pl-liga-coluna-extra { display: none; }
-  .pl-liga-detalhe-movel { display: block; margin-top: 4px; color: var(--pl-secundario); font-size: 10px; font-weight: 400; }
-}

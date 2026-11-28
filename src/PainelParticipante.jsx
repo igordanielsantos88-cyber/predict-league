@@ -140,7 +140,7 @@ useEffect(() => {
       ) : pagina === 'mais' ? (
         <SecoesPainel secoes={secoes} abrir={abrir} estaDisponivel={estaDisponivel} outras />
       ) : (
-        <main className={`pl-content${secaoAtual?.id === 'prognosticos' ? ' pl-content-jogos' : ''}`}>
+        <main className={`pl-content${secaoAtual?.id === 'prognosticos' ? ' pl-content-jogos' : pagina === 'liga' ? ' pl-content-liga' : ''}`}>
           {pagina !== 'liga' && pagina !== 'estatisticas' && secaoAtual?.id !== 'prognosticos' && <h2 className="pl-content-title">
             <IconePainel nome={secaoAtual?.id} tamanho={24} /> {secaoAtual?.nome}
           </h2>}
