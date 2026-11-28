@@ -7,7 +7,7 @@ const jornada = '30000000-0000-4000-8000-000000000001'
 const jornadaAnterior = '30000000-0000-4000-8000-000000000002'
 export const jogoAberto = '40000000-0000-4000-8000-000000000001'
 export const jogoAdiado = '40000000-0000-4000-8000-000000000002'
-const jogoTerminado = '40000000-0000-4000-8000-000000000003'
+export const jogoTerminado = '40000000-0000-4000-8000-000000000003'
 const jogoSemHora = '40000000-0000-4000-8000-000000000004'
 const ids = {
   participant: '50000000-0000-4000-8000-000000000001',
@@ -41,7 +41,7 @@ function sessao(user) {
 export async function instalarBackendFicticio(contexto, papel) {
   const user = { id:ids[papel], aud:'authenticated',role:'authenticated',email:`${papel}@example.invalid`,app_metadata:{provider:'email',providers:['email']},user_metadata:{display_name:'Conta de teste'},created_at:data(-86400000) }
   const perfil = {role:papel==='admin'?'admin':'participant',approval_status:papel==='pending'?'pending':'approved'}
-  const estado = { fotos: new Map(), gravados: [], mensagens: [{id:'mensagem-1',user_id:ids.admin,jogador:'Administrador de teste',mensagem:'Bem-vindo à liga de teste!',criada_em:data(-10000),match_id:null}], inesperados:[], chamadas:[] }
+  const estado = { consultasCentro: 0, autorizarCentro: false, bloquearCentro: false, fotos: new Map(), gravados: [], mensagens: [{id:'mensagem-1',user_id:ids.admin,jogador:'Administrador de teste',mensagem:'Bem-vindo à liga de teste!',criada_em:data(-10000),match_id:null}], inesperados:[], chamadas:[] }
   // Nenhum pedido HTTP ou WebSocket pode sair deste ambiente.
   await contexto.routeWebSocket('**/*', ws => {
     ws.onMessage(() => {}) // Realtime sem servidor; a interface usa a leitura inicial.
@@ -73,12 +73,24 @@ export async function instalarBackendFicticio(contexto, papel) {
     if(path==='/rest/v1/jornadas') return linhas(jornadas)
     if(path==='/rest/v1/matches') {
       if(method==='HEAD') return papel==='admin'?vazio(200,{'content-range':'*/0'}):falhar('Contagem administrativa indevida')
+      if(url.searchParams.get('id'))return linhas(jogos.filter(j=>'eq.'+j.id===url.searchParams.get('id')))
       if(url.searchParams.get('status')==='eq.scheduled') return linhas(jogos.filter(j=>j.status==='scheduled'&&j.kickoff&&Date.parse(j.kickoff)>Date.now()))
       if(url.searchParams.get('status')==='eq.finished') return linhas(jogos.filter(j=>j.status==='finished'))
       return linhas(jogos)
     }
     if(path==='/rest/v1/predictions') {
-      if(method==='GET') return linhas(estado.gravados)
+      if(method==='GET') {
+        if(url.searchParams.has('match_id')) {
+          if(url.searchParams.get('match_id')!=='eq.'+jogoTerminado||!estado.autorizarCentro||estado.bloquearCentro) return falhar('Palpites consultados antes da autorização')
+          estado.consultasCentro+=1
+          return linhas([
+            {user_id:ids.admin,home_goals:2,away_goals:1},
+            {user_id:ids.participant,home_goals:1,away_goals:0},
+            {user_id:tabela[2].user_id,home_goals:1,away_goals:1},
+          ])
+        }
+        return linhas(estado.gravados)
+      }
       if(method==='POST') {
         const payload=req.postDataJSON(), registos=Array.isArray(payload)?payload:[payload]
         if(!registos.every(p=>p.user_id===user.id&&p.match_id===jogoAberto&&Number.isInteger(p.home_goals)&&Number.isInteger(p.away_goals))) return falhar('Gravação inesperada')
@@ -92,6 +104,11 @@ export async function instalarBackendFicticio(contexto, papel) {
       if('p_competition_id' in params && params.p_competition_id!==competicao) return falhar('Competição incorreta: '+nome)
       if(nome==='contar_notificacoes_nao_lidas') return json(0)
       if(nome==='obter_classificacao') return json(tabela)
+      if(nome==='obter_palpite_da_liga') {
+        if(params.p_match_id!==jogoTerminado)return falhar('Agregado consultado antes do fecho')
+        estado.autorizarCentro=!estado.bloquearCentro
+        return json(estado.bloquearCentro?null:{total:3,casa:2,empate:1,fora:0,populares:[{casa:1,fora:0,votos:1},{casa:1,fora:1,votos:1},{casa:2,fora:1,votos:1}]})
+      }
 
       if(nome==='obter_duelo') {
         const epocaHistorica='20000000-0000-4000-8000-000000000002'
