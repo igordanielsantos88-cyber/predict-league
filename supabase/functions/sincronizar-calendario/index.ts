@@ -1,5 +1,5 @@
 import { lerResultadoOficial } from './resultado.ts';
-import { proporAssociacoes } from './associacoes.js';
+import { proporAssociacoes, validarConfirmacao } from './associacoes.js';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { timingSafeEqual } from 'node:crypto';
 import { lerClubesOficiais, validarCalendario } from './fixtures.ts';
@@ -134,10 +134,13 @@ Deno.serve(async req => {
         .select('alias,official_name,ambiguous').eq('competition_code',body.competicao).limit(1000);
       if(erroAliases || !aliases || aliases.length>=1000)return responder(503,{erro:'Não foi possível validar os nomes alternativos.'});
       const propostas = proporAssociacoes(locais, oficiais, body.competicao, aliases);
+      if (!body.previa && !validarConfirmacao(propostas,body.ids,body.destinos)) {
+        return responder(409,{erro:'As correspondências mudaram desde a prévia. Procura novamente antes de associar.'});
+      }
       const relatorio = [];
       for (const p of propostas) {
         let estado=p.estado;
-        if (p.estado==='seguro' && p.oficial && !body.previa) {
+        if (p.estado==='seguro' && p.oficial && !body.previa && body.ids?.includes(p.oficial.id)) {
           // A restrição UNIQUE (season_id, football_data_match_id) protege contra duplicados concorrentes.
           // Só atualizar a referência, mantendo ID, horário, jornada, pontos e prognósticos.
           const {data: alterados,error} = await db.from('matches')

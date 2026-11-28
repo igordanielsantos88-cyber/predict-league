@@ -28,3 +28,10 @@ export function proporAssociacoes(locais, oficiais, codigo, aliases=[]) {
   }
   return resultado
 }
+
+export function validarConfirmacao(propostas, ids, destinos) {
+  if(!Array.isArray(ids)||ids.length===0||ids.length>100||new Set(ids).size!==ids.length||
+    !destinos||typeof destinos!=='object'||Array.isArray(destinos))return false
+  const seguras=propostas.filter(p=>p.estado==='seguro')
+  return ids.every(id=>Number.isSafeInteger(id)&&id>0&&seguras.some(p=>p.oficial.id===id&&p.local.id===destinos[id]))
+}

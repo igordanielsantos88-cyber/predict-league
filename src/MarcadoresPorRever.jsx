@@ -84,7 +84,9 @@ export default function MarcadoresPorRever({ epocaId, jogos, jornadas, ocupado, 
     setAssociar(true);setErroAssociar('');setNotaAssociar('')
     try {
       const {data,error}=await supabase.functions.invoke('sincronizar-calendario',{
-        body:{acao:'associar-manuais',epocaId,competicao,ano:Number(ano),previa}
+        body:{acao:'associar-manuais',epocaId,competicao,ano:Number(ano),previa,
+          ...(!previa?{ids:propostas.filter(p=>p.estado==='seguro').map(p=>p.oficial.id),
+            destinos:Object.fromEntries(propostas.filter(p=>p.estado==='seguro').map(p=>[p.oficial.id,p.jogoId]))}:{})}
       })
       if(error||!Array.isArray(data?.jogos)){
         const resposta=error?.context instanceof Response?await error.context.json().catch(()=>null):null
