@@ -54,3 +54,11 @@ A presença de RLS não basta: verificar predicados e testes negativos. Não par
 - O Hall da Fama partilha intencionalmente o histórico do grupo existente. O isolamento multi-tenant completo é trabalho posterior; não restringir políticas de épocas indiscriminadamente.
 - A proteção de palavras-passe comprometidas continua por ativar, sujeita à disponibilidade do plano. A extensão pg_net e os avisos de funções SECURITY DEFINER com autorização interna requerem revisão específica, não revogação em massa.
 - Mantém-se a necessidade de validar num iPhone físico e ambiente Supabase isolado para todos os fluxos administrativos e notificações antes de publicar.
+
+## Fecho da validação técnica (28/11/2026)
+
+- A execução [46172768569](https://github.com/igordanielsantos88-cyber/predict-league/actions/runs/46172768569) concluiu com sucesso nos três jobs: código/dependências, segurança SQL e navegador desktop/WebKit.
+- Recalcularam-se os 454 prognósticos (341 pontuados, 70 desses em jogos bónus), sem divergências. Verificaram-se as 12 inscrições das épocas ativas e os contratos de leitura do frontend no Supabase real, sem escritas.
+- Ver [auditoria de migrações](auditoria-migracoes.md) para o desvio histórico e a captura das rotinas de importação atuais. Não fazer db push.
+- Antes do merge: confirmar visualmente a versão de teste num iPhone físico (login, início, prognósticos sem guardar, classificação, estatísticas, chat sem enviar e centro de gestão sem modificar dados). Se a preview utilizar a base real, não executar ações de escrita de teste. Os testes de escrita SQL e browser com dados fictícios passaram, mas não substituem a validação de Auth real, push e restantes fluxos administrativos num ambiente isolado.
+- A publicação do frontend requer autorização explícita. Não há migrações adicionais a aplicar para publicar esta renovação.

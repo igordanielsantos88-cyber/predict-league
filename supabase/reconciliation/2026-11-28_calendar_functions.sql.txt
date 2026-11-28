@@ -1,0 +1,335 @@
+-- CAPTURA DE REFERÊNCIA, 28/11/2026. NÃO É UMA MIGRAÇÃO.
+-- Extraída de pg_get_functiondef do projeto Predict já instalado.
+-- Não executar automaticamente: as funções já existem; os privilégios
+-- registados abaixo são metadados, e têm de ser preservados num restauro.
+-- Esta captura não contém dados pessoais, chaves ou segredos.
+
+-- ACL observada: {postgres=X/postgres}
+CREATE OR REPLACE FUNCTION public.corresponde_equipa_calendario(p_competicao text, p_equipa text, p_variantes text[])
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  SELECT COALESCE(public.normalizar_equipa_calendario(p_equipa) = ANY(p_variantes), false)
+    OR EXISTS (
+      SELECT 1 FROM public.calendar_team_aliases a
+      WHERE a.competition_code = p_competicao AND a.alias = public.normalizar_equipa_calendario(p_equipa)
+        AND a.official_name = ANY(p_variantes) AND NOT a.ambiguous
+    );
+$function$;
+
+-- ACL observada: {postgres=X/postgres}
+CREATE OR REPLACE FUNCTION public.memorizar_alias_calendario(p_competicao text, p_equipa text, p_oficial text, p_variantes text[])
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_alias text := public.normalizar_equipa_calendario(p_equipa);
+  v_oficial text := public.normalizar_equipa_calendario(p_oficial);
+BEGIN
+  IF COALESCE(v_alias, '') = '' OR COALESCE(v_oficial, '') = ''
+    OR NOT COALESCE(v_oficial = ANY(p_variantes), false)
+    OR COALESCE(v_alias = ANY(p_variantes), false) THEN
+    RETURN;
+  END IF;
+
+  INSERT INTO public.calendar_team_aliases AS a (competition_code, alias, official_name)
+  VALUES (p_competicao, v_alias, v_oficial)
+  ON CONFLICT (competition_code, alias) DO UPDATE SET ambiguous = true
+  WHERE NOT a.ambiguous AND NOT COALESCE(a.official_name = ANY(p_variantes), false);
+END;
+$function$;
+
+-- ACL observada: {postgres=X/postgres,service_role=X/postgres}
+CREATE OR REPLACE FUNCTION public.aplicar_calendario_liga_portugal(p_epoca uuid, p_ano integer, p_desvio integer, p_jogos jsonb, p_previa boolean, p_agendado boolean, p_fonte_em timestamp with time zone)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_conf public.calendar_sync_settings%ROWTYPE;
+  v_epoca public.seasons%ROWTYPE;
+  v_jogo record;
+  v_local public.matches%ROWTYPE;
+  v_candidatos uuid[];
+  v_jornadas uuid[];
+  v_jornada uuid;
+  v_numero integer;
+  v_acao text;
+  v_motivo text;
+  v_agora timestamptz := now();
+  v_detalhes jsonb := '[]'::jsonb;
+  v_relatorio jsonb;
+BEGIN
+  IF p_previa IS NULL OR p_agendado IS NULL OR p_fonte_em IS NULL THEN
+    RAISE EXCEPTION 'Parâmetros da sincronização inválidos.';
+  END IF;
+  IF jsonb_typeof(p_jogos) IS DISTINCT FROM 'array' THEN
+    RAISE EXCEPTION 'Calendário inválido.';
+  END IF;
+  IF jsonb_array_length(p_jogos) > 360 THEN
+    RAISE EXCEPTION 'Calendário inválido.';
+  END IF;
+  SELECT * INTO STRICT v_conf FROM public.calendar_sync_settings c
+  WHERE c.season_id = p_epoca FOR UPDATE;
+  IF (v_conf.season_year, v_conf.round_offset) IS DISTINCT FROM (p_ano, p_desvio)
+    OR (p_agendado AND NOT v_conf.enabled) THEN
+    RAISE EXCEPTION 'A configuração do calendário mudou.';
+  END IF;
+  SELECT * INTO STRICT v_epoca FROM public.seasons s WHERE s.id = p_epoca AND s.status = 'active';
+
+  IF NOT p_previa THEN
+    IF v_conf.last_source_at >= p_fonte_em THEN
+      RETURN jsonb_build_object('previa', false, 'jogos', '[]'::jsonb, 'sincronizadoEm', v_conf.last_sync_at);
+    END IF;
+    LOCK TABLE public.jornadas, public.matches IN SHARE ROW EXCLUSIVE MODE;
+    v_agora := clock_timestamp();
+  END IF;
+  FOR v_jogo IN SELECT * FROM jsonb_to_recordset(p_jogos) AS fonte(
+    id bigint, ronda integer, hora timestamptz, estado text, casa text, fora text, casas text[], foras text[]
+  ) ORDER BY hora, id
+  LOOP
+    v_numero := v_jogo.ronda + v_conf.round_offset;
+    IF v_numero < 1 THEN CONTINUE; END IF;
+    v_acao := NULL;
+    v_motivo := NULL;
+    SELECT * INTO v_local FROM public.matches m
+    WHERE m.season_id = p_epoca AND m.football_data_match_id = v_jogo.id;
+
+    IF v_local.id IS NULL AND (v_jogo.estado <> 'TIMED' OR v_jogo.hora <= v_agora
+      OR v_jogo.hora > v_agora + interval '45 days') THEN CONTINUE; END IF;
+    IF v_local.id IS NOT NULL AND v_local.status IS DISTINCT FROM 'scheduled' THEN CONTINUE; END IF;
+    IF v_local.id IS NOT NULL AND v_jogo.estado = 'FINISHED' THEN CONTINUE; END IF;
+
+    IF v_jogo.estado <> 'TIMED' OR v_jogo.hora <= v_agora THEN
+      IF v_jogo.estado IN ('POSTPONED', 'CANCELLED') THEN
+        v_motivo := 'O fornecedor adiou ou cancelou o jogo sem nova data confirmada.';
+      END IF;
+    ELSIF v_local.id IS NOT NULL THEN
+      IF v_local.kickoff IS DISTINCT FROM v_jogo.hora THEN
+        IF v_local.kickoff <= v_agora THEN
+          v_motivo := 'O prazo anterior já fechou. Revê a alteração da hora.';
+        ELSE
+          v_acao := 'atualizado';
+          IF NOT p_previa THEN
+            UPDATE public.matches SET kickoff = v_jogo.hora WHERE id = v_local.id;
+          END IF;
+        END IF;
+      END IF;
+    ELSE
+      SELECT array_agg(j.id) INTO v_jornadas
+      FROM public.jornadas j WHERE j.season_id = p_epoca AND j.numero = v_numero;
+      v_jornada := v_jornadas[1];
+
+      SELECT array_agg(m.id) INTO v_candidatos FROM public.matches m
+      WHERE m.season_id = p_epoca AND m.football_data_match_id IS NULL
+        AND public.corresponde_equipa_calendario('PPL', m.home_team, v_jogo.casas)
+        AND public.corresponde_equipa_calendario('PPL', m.away_team, v_jogo.foras);
+
+      IF cardinality(v_jornadas) > 1 OR cardinality(v_candidatos) > 1 THEN
+        v_motivo := 'Há mais de uma jornada ou jogo que corresponde a este registo.';
+      ELSIF cardinality(v_candidatos) = 1 THEN
+        SELECT * INTO STRICT v_local FROM public.matches WHERE id = v_candidatos[1];
+        IF v_local.status IS DISTINCT FROM 'scheduled' OR v_local.kickoff <= v_agora THEN
+          v_motivo := 'O jogo existente já começou ou tem resultado.';
+        ELSE
+          v_acao := 'associado';
+          IF NOT p_previa THEN
+            UPDATE public.matches
+            SET football_data_match_id = v_jogo.id, football_data_competition = 'PPL', kickoff = v_jogo.hora WHERE id = v_local.id;
+          END IF;
+        END IF;
+      ELSIF EXISTS (
+        SELECT 1 FROM public.matches m
+        WHERE m.season_id = p_epoca AND m.football_data_match_id IS NULL AND (
+          m.jornada_id = v_jornada OR (
+            m.kickoff BETWEEN v_jogo.hora - interval '1 day' AND v_jogo.hora + interval '1 day'
+            AND (public.corresponde_equipa_calendario('PPL', m.home_team, v_jogo.casas)
+              OR public.corresponde_equipa_calendario('PPL', m.away_team, v_jogo.foras))
+          ))
+      ) THEN
+        v_motivo := 'Há jogos manuais sem correspondência segura nesta jornada ou data.';
+      ELSE
+        v_acao := 'criado';
+        IF NOT p_previa THEN
+          IF v_jornada IS NULL THEN
+            INSERT INTO public.jornadas (competition_id, season_id, numero, nome)
+            VALUES (v_epoca.competition_id, p_epoca, v_numero, 'Jornada ' || v_numero)
+            RETURNING id INTO v_jornada;
+          END IF;
+          INSERT INTO public.matches (competition_id, season_id, jornada_id, home_team, away_team, kickoff,
+            is_bonus, football_data_match_id, football_data_competition)
+          VALUES (v_epoca.competition_id, p_epoca, v_jornada, v_jogo.casa, v_jogo.fora, v_jogo.hora, false, v_jogo.id, 'PPL');
+        END IF;
+      END IF;
+    END IF;
+
+    IF v_acao IS NOT NULL OR v_motivo IS NOT NULL THEN
+      v_detalhes := v_detalhes || jsonb_build_array(jsonb_build_object(
+        'id', v_jogo.id, 'casa', v_jogo.casa, 'fora', v_jogo.fora, 'hora', v_jogo.hora,
+        'jornada', v_numero, 'acao', COALESCE(v_acao, 'rever'), 'motivo', v_motivo));
+    END IF;
+  END LOOP;
+  v_relatorio := jsonb_build_object('previa', p_previa, 'jogos', v_detalhes,
+    'sincronizadoEm', CASE WHEN NOT p_previa THEN v_agora END);
+  IF NOT p_previa THEN
+    UPDATE public.calendar_sync_settings SET last_source_at = p_fonte_em, last_sync_at = v_agora, last_report = v_relatorio
+    WHERE season_id = p_epoca;
+  END IF;
+  RETURN v_relatorio;
+END;
+$function$;
+
+-- ACL observada: {postgres=X/postgres,service_role=X/postgres}
+CREATE OR REPLACE FUNCTION public.importar_jogos_selecionados(p_epoca uuid, p_jornada uuid, p_competicao text, p_jogos jsonb)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  v_competicao uuid;
+  v_jogo record;
+  v_local public.matches%ROWTYPE;
+  v_original public.matches%ROWTYPE;
+  v_candidatos uuid[];
+  v_agora timestamptz;
+  v_acao text;
+  v_detalhes jsonb := '[]'::jsonb;
+BEGIN
+  IF p_competicao IS NULL OR p_competicao NOT IN ('PL','PD','SA','BL1','FL1','PPL','CL','EL','UECL')
+    OR jsonb_typeof(p_jogos) IS DISTINCT FROM 'array' OR jsonb_array_length(p_jogos) NOT BETWEEN 1 AND 40 THEN
+    RAISE EXCEPTION 'Seleção de jogos inválida.';
+  END IF;
+
+  LOCK TABLE public.jornadas, public.matches, public.predictions IN SHARE ROW EXCLUSIVE MODE;
+  SELECT j.competition_id INTO STRICT v_competicao FROM public.jornadas j
+  JOIN public.seasons s ON s.id = j.season_id AND s.competition_id = j.competition_id AND s.status = 'active'
+  WHERE j.id = p_jornada AND j.season_id = p_epoca;
+
+  v_agora := clock_timestamp();
+  FOR v_jogo IN SELECT * FROM jsonb_to_recordset(p_jogos) AS fonte(
+    id bigint, hora timestamptz, estado text, casa text, fora text, casas text[], foras text[], destino uuid, novo boolean, manter_importado boolean
+  ) ORDER BY hora, id
+  LOOP
+    IF v_jogo.estado IS DISTINCT FROM 'TIMED' OR v_jogo.hora IS NULL OR
+      v_jogo.hora <= v_agora OR v_jogo.hora > v_agora + interval '45 days' THEN
+      v_acao := 'indisponivel';
+    ELSE
+      SELECT * INTO v_local FROM public.matches m
+      WHERE m.season_id = p_epoca AND m.football_data_match_id = v_jogo.id;
+      IF v_jogo.destino IS NOT NULL THEN
+        SELECT * INTO v_original FROM public.matches m
+        WHERE m.id = v_jogo.destino AND m.season_id = p_epoca AND m.jornada_id = p_jornada;
+
+        IF v_jogo.manter_importado IS TRUE THEN
+          IF v_local.id IS NULL OR v_original.id IS NULL OR v_local.id = v_original.id
+            OR v_local.jornada_id IS DISTINCT FROM p_jornada OR v_original.football_data_match_id IS NOT NULL
+            OR v_original.status IS DISTINCT FROM 'scheduled' OR v_local.status IS DISTINCT FROM 'scheduled'
+            OR v_original.kickoff <= v_agora OR v_local.kickoff <= v_agora
+            OR v_original.home_score IS NOT NULL OR v_original.away_score IS NOT NULL
+            OR v_local.home_score IS NOT NULL OR v_local.away_score IS NOT NULL
+            OR EXISTS (SELECT 1 FROM public.predictions a JOIN public.predictions b ON b.user_id = a.user_id
+              WHERE a.match_id = v_original.id AND b.match_id = v_local.id) THEN
+            v_acao := 'importado_protegido';
+          ELSE
+            INSERT INTO public.calendar_prediction_transfers (transacao, origem, destino)
+            VALUES (pg_catalog.pg_current_xact_id(), v_original.id, v_local.id);
+
+            UPDATE public.predictions SET match_id = v_local.id WHERE match_id = v_original.id;
+
+            DELETE FROM public.calendar_prediction_transfers
+            WHERE transacao = pg_catalog.pg_current_xact_id() AND origem = v_original.id AND destino = v_local.id;
+            UPDATE public.push_delivery_queue q SET status = 'cancelled',
+              error_code = 'duplicate_match', updated_at = clock_timestamp()
+            FROM public.notifications n
+            WHERE n.id = q.notification_id AND n.match_id = v_original.id AND q.status = 'pending';
+
+            UPDATE public.notifications SET match_id = v_local.id WHERE match_id = v_original.id;
+            UPDATE public.matches SET is_bonus = COALESCE(v_local.is_bonus, false) OR COALESCE(v_original.is_bonus, false)
+              WHERE id = v_local.id;
+            DELETE FROM public.matches WHERE id = v_original.id;
+            v_acao := 'importado_mantido';
+          END IF;
+        ELSIF v_original.id IS NULL OR v_original.status IS DISTINCT FROM 'scheduled'
+          OR v_original.kickoff <= v_agora OR v_original.home_score IS NOT NULL OR v_original.away_score IS NOT NULL
+          OR (v_original.football_data_match_id IS NOT NULL AND v_original.football_data_match_id <> v_jogo.id) THEN
+          v_acao := 'rever';
+        ELSIF v_local.id = v_original.id THEN
+          v_acao := 'existente';
+        ELSIF v_local.id IS NOT NULL AND (
+          v_local.status IS DISTINCT FROM 'scheduled' OR v_local.kickoff <= v_agora
+          OR v_local.home_score IS NOT NULL OR v_local.away_score IS NOT NULL
+          OR v_local.is_bonus OR EXISTS (SELECT 1 FROM public.predictions p WHERE p.match_id = v_local.id)
+        ) THEN
+          v_acao := 'protegido';
+        ELSE
+          IF v_local.id IS NOT NULL THEN
+            UPDATE public.push_delivery_queue q SET status = 'cancelled',
+              error_code = 'duplicate_match', updated_at = clock_timestamp()
+            FROM public.notifications n
+            WHERE n.id = q.notification_id AND n.match_id = v_local.id AND q.status = 'pending';
+
+            UPDATE public.notifications SET match_id = v_original.id WHERE match_id = v_local.id;
+            DELETE FROM public.matches WHERE id = v_local.id;
+          END IF;
+
+          UPDATE public.matches SET football_data_match_id = v_jogo.id,
+            football_data_competition = p_competicao, kickoff = v_jogo.hora WHERE id = v_original.id;
+          v_acao := CASE WHEN v_local.id IS NULL THEN 'associado' ELSE 'corrigido' END;
+        END IF;
+      ELSIF v_local.id IS NOT NULL THEN
+        IF v_local.status IS DISTINCT FROM 'scheduled' OR v_local.kickoff <= v_agora THEN
+          v_acao := 'rever';
+        ELSE
+          v_acao := 'existente';
+        END IF;
+      ELSE
+        SELECT array_agg(m.id) INTO v_candidatos FROM public.matches m
+        WHERE m.season_id = p_epoca AND m.football_data_match_id IS NULL
+          AND (m.jornada_id = p_jornada OR m.kickoff BETWEEN v_jogo.hora - interval '2 days' AND v_jogo.hora + interval '2 days')
+          AND public.corresponde_equipa_calendario(p_competicao, m.home_team, v_jogo.casas)
+          AND public.corresponde_equipa_calendario(p_competicao, m.away_team, v_jogo.foras);
+
+        IF cardinality(v_candidatos) > 1 THEN
+          v_acao := 'rever';
+        ELSIF cardinality(v_candidatos) = 1 THEN
+          SELECT * INTO STRICT v_local FROM public.matches WHERE id = v_candidatos[1];
+          IF v_local.status IS DISTINCT FROM 'scheduled' OR v_local.kickoff <= v_agora
+            OR v_local.kickoff NOT BETWEEN v_jogo.hora - interval '2 days' AND v_jogo.hora + interval '2 days' THEN
+            v_acao := 'rever';
+          ELSE
+            UPDATE public.matches SET football_data_match_id = v_jogo.id,
+              football_data_competition = p_competicao, kickoff = v_jogo.hora WHERE id = v_local.id;
+            v_acao := 'associado';
+          END IF;
+        ELSIF v_jogo.novo IS NOT TRUE AND EXISTS (
+          SELECT 1 FROM public.matches m WHERE m.season_id = p_epoca AND m.jornada_id = p_jornada
+            AND m.football_data_match_id IS NULL
+        ) THEN
+          v_acao := 'rever';
+        ELSE
+          INSERT INTO public.matches (competition_id, season_id, jornada_id, home_team, away_team,
+            kickoff, is_bonus, football_data_match_id, football_data_competition)
+          VALUES (v_competicao, p_epoca, p_jornada, v_jogo.casa, v_jogo.fora, v_jogo.hora, false, v_jogo.id, p_competicao);
+          v_acao := 'criado';
+        END IF;
+      END IF;
+    END IF;
+    IF v_jogo.destino IS NOT NULL AND v_acao IN ('associado', 'corrigido', 'importado_mantido') THEN
+      PERFORM public.memorizar_alias_calendario(p_competicao, v_original.home_team, v_jogo.casa, v_jogo.casas);
+      PERFORM public.memorizar_alias_calendario(p_competicao, v_original.away_team, v_jogo.fora, v_jogo.foras);
+    END IF;
+
+    v_detalhes := v_detalhes || jsonb_build_array(jsonb_build_object(
+      'id', v_jogo.id, 'casa', v_jogo.casa, 'fora', v_jogo.fora, 'acao', v_acao
+    ));
+  END LOOP;
+
+  RETURN jsonb_build_object('jogos', v_detalhes);
+END;
+$function$;
