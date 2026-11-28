@@ -98,9 +98,9 @@ useEffect(() => {
   }, [pagina, atualizacao, carregarResumo])
 
   const componentes = {
-    prognosticos: <JogosParticipante competicaoId={competicaoId} jogoDaLigacao={destino?.tipo === 'jogo' ? destino.id : null} />,
-    'prognosticos-pendentes': <JogosParticipante competicaoId={competicaoId} filtroInicial="por-prognosticar" />,
-    'proximo-jogo': <JogosParticipante competicaoId={competicaoId} jogoDaLigacao={alvoDoPainel} />,
+    prognosticos: <JogosParticipante abrir={abrir} competicaoId={competicaoId} jogoDaLigacao={destino?.tipo === 'jogo' ? destino.id : null} />,
+    'prognosticos-pendentes': <JogosParticipante abrir={abrir} competicaoId={competicaoId} filtroInicial="por-prognosticar" />,
+    'proximo-jogo': <JogosParticipante abrir={abrir} competicaoId={competicaoId} jogoDaLigacao={alvoDoPainel} />,
     liga: <Liga competicaoId={competicaoId} jornadaInicial={destino?.tipo === 'jornada' ? destino.id : alvoDoPainel} abrirPerfil={id => abrir('perfil', id)} />,
     perfil: <PerfilJogador key={competicaoId + ':' + (alvoDoPainel || 'eu')} competicaoId={competicaoId} jogadorInicial={alvoDoPainel} abrir={abrir} />,
     estatisticas: <Estatisticas competicaoId={competicaoId} />,
@@ -108,7 +108,7 @@ useEffect(() => {
     conquistas: <Conquistas competicaoId={competicaoId} />,
     notificacoes: <Notificacoes atualizarSino={atualizarSino} naoLidasTotal={naoLidasTotal} />,
     'hall-da-fama': <HallDaFama />,
-    chat: <Chat key={competicaoId} competicaoId={competicaoId} />,
+    chat: <Chat key={competicaoId + ':' + (alvoDoPainel || 'geral')} competicaoId={competicaoId} jogoInicial={alvoDoPainel} voltarAoJogo={id => abrir('proximo-jogo', id)} />,
      }
   const secaoAtual = secoes.find(s => s.id === (['prognosticos-pendentes', 'proximo-jogo'].includes(pagina) ? 'prognosticos' : pagina))
   function abrir(secao, alvoId = null) {

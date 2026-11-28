@@ -40,3 +40,5 @@
 .pl-chat-rodape{display:flex;justify-content:space-between;gap:8px;padding:0 13px 10px;color:var(--pl-secundario);font-size:10px}
 .pl-chat-erro{padding:12px;margin-bottom:12px;border:1px solid #6b3b40;border-radius:10px;background:#302129;color:var(--pl-erro);font-size:13px}
 @media(max-width:600px){.pl-chat-mensagens{padding:11px;height:clamp(280px,48svh,440px)}.pl-chat-balao{max-width:85%}.pl-chat-avatar{width:27px;height:27px}.pl-chat-formulario{padding:9px}.pl-chat-enviar{padding:10px}.pl-chat-enviar span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.pl-chat-cabecalho{padding:12px}}
+.pl-chat-voltar-jogo{display:inline-flex;align-items:center;gap:7px;min-height:44px;background:var(--pl-superficie);border:1px solid var(--pl-borda);color:var(--pl-ouro);border-radius:10px;padding:10px 13px;margin:0 0 12px;cursor:pointer;font:650 13px/1.35 var(--pl-fonte)}
+.pl-chat-voltar-jogo:disabled{opacity:.5;cursor:default}
