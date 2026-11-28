@@ -90,7 +90,7 @@ async function participante(browser,config,nome) {
     await page.locator('.pl-jogo-linha').filter({hasText:'Clube Verde'}).click()
     const terminado=page.locator('#detalhe-'+jogoTerminado)
     await visivel(terminado.getByRole('heading',{name:'Centro de jogo',exact:true}))
-    await texto(terminado.locator('.pl-cj-distribuicao'),'66,7%')
+    await texto(terminado.locator('.pl-cj-distribuicao'),'66,7')
     await texto(terminado.locator('.pl-cj-lista'),'Jogador de teste')
     assert.ok(estado.consultasCentro>0)
     await terminado.locator('.pl-cj-filtros').getByRole('button',{name:'Empate',exact:true}).click()

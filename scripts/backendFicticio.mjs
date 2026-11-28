@@ -80,7 +80,7 @@ export async function instalarBackendFicticio(contexto, papel) {
     }
     if(path==='/rest/v1/predictions') {
       if(method==='GET') {
-        if(url.searchParams.has('match_id')) {
+        if(url.searchParams.get('match_id')?.startsWith('eq.') && !url.searchParams.has('user_id')) {
           if(url.searchParams.get('match_id')!=='eq.'+jogoTerminado||!estado.autorizarCentro||estado.bloquearCentro) return falhar('Palpites consultados antes da autorização')
           estado.consultasCentro+=1
           return linhas([
