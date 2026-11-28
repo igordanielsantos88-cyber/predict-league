@@ -730,7 +730,7 @@ export default function Jornadas({ competicaoId, soPorFecharInicial = false }) {
       <section className="pl-jornadas-painel" aria-labelledby="pl-jornadas-por-tratar">
         <h3 id="pl-jornadas-por-tratar">Por tratar</h3>
         <MarcadoresPorRever key={`marcadores:${epoca.id}`} epocaId={epoca.id} jogos={jogos}
-          jornadas={jornadas} ocupado={ocupado} aoRever={reverMarcadorOficial} />
+          jornadas={jornadas} ocupado={ocupado} aoRever={reverMarcadorOficial} atualizarJogos={() => atualizarListas(epoca.id)} />
         <PendenciasJogos titulo="Horários a rever" pendencias={horarios} ocupado={ocupado} abrir={abrirCartao} />
         <PendenciasJogos titulo="Emblemas por corrigir" pendencias={emblemas} ocupado={ocupado}
           abrir={abrirCartao} acao="Corrigir emblema" />
