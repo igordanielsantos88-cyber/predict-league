@@ -41,7 +41,7 @@ function sessao(user) {
 export async function instalarBackendFicticio(contexto, papel) {
   const user = { id:ids[papel], aud:'authenticated',role:'authenticated',email:`${papel}@example.invalid`,app_metadata:{provider:'email',providers:['email']},user_metadata:{display_name:'Conta de teste'},created_at:data(-86400000) }
   const perfil = {role:papel==='admin'?'admin':'participant',approval_status:papel==='pending'?'pending':'approved'}
-  const estado = { gravados: [], mensagens: [{id:'mensagem-1',user_id:ids.admin,jogador:'Administrador de teste',mensagem:'Bem-vindo à liga de teste!',criada_em:data(-10000),match_id:null}], inesperados:[], chamadas:[] }
+  const estado = { fotos: new Map(), gravados: [], mensagens: [{id:'mensagem-1',user_id:ids.admin,jogador:'Administrador de teste',mensagem:'Bem-vindo à liga de teste!',criada_em:data(-10000),match_id:null}], inesperados:[], chamadas:[] }
   // Nenhum pedido HTTP ou WebSocket pode sair deste ambiente.
   await contexto.routeWebSocket('**/*', ws => {
     ws.onMessage(() => {}) // Realtime sem servidor; a interface usa a leitura inicial.
@@ -110,9 +110,33 @@ export async function instalarBackendFicticio(contexto, papel) {
           {id:jornada,numero:2,nome:'Jornada 2',jogos:3,terminados:0,concluida:false,meusPontos:0,outrosPontos:0}
         ]})
       }
+      if(nome==='obter_perfil_completo') {
+        const antiga='20000000-0000-4000-8000-000000000002'
+        const alvo=tabela.find(t=>t.user_id===params.p_jogador_id)
+        if(!alvo||![epoca,antiga].includes(params.p_season_id))return json({code:'42501',message:'Perfil indisponível'},403)
+        const r=tabela.filter(t=>t.user_id!==alvo.user_id).sort((a,b)=>Math.abs(a.pontos-alvo.pontos)-Math.abs(b.pontos-alvo.pontos))[0]
+        const lugar=tabela.indexOf(alvo)+1
+        const linha={pontos:alvo.pontos,exatos:alvo.resultados_exatos,pontuados:alvo.jogos_pontuados,posicao:lugar,legado:false}
+        return json({
+          versao:1,competicaoId:competicao,utilizadorId:user.id,jogadorId:alvo.user_id,epocaId:params.p_season_id,
+          foto:estado.fotos.get(alvo.user_id)||null,
+          recordes:{sequenciaAcertos:2,melhorPosicao:lugar},posicaoHistorica:lugar,
+          jornadasCampeao:lugar===1?[{id:jornadaAnterior,numero:1,nome:'Jornada 1',pontos:alvo.pontos,exatos:alvo.resultados_exatos,partilhada:false}]:[],
+          rival:{id:r.user_id,nome:r.jogador,pontos:r.pontos,pontosJogador:alvo.pontos,vitorias:alvo.pontos>r.pontos?1:0,empates:alvo.pontos===r.pontos?1:0,derrotas:alvo.pontos<r.pontos?1:0,jornadas:[{id:jornadaAnterior,numero:1,nome:'Jornada 1',pontos:alvo.pontos,pontosRival:r.pontos}]},
+          carreira:[{...linha,id:epoca,nome:'Época fictícia',estado:'active',fonte:'jogos',titulo:false},{...linha,id:antiga,nome:'Época histórica',estado:'completed',fonte:'arquivo',titulo:lugar===1}],
+          titulos:lugar===1?1:0
+        })
+      }
+      if(nome==='guardar_fotografia_perfil') {
+        const f=params.p_imagem
+        if(f===null)estado.fotos.delete(user.id)
+        else if(typeof f==='string'&&f.startsWith('data:image/jpeg;base64,')&&f.length<=100023)estado.fotos.set(user.id,f)
+        else return falhar('Fotografia inválida')
+        return json(true)
+      }
       if(nome==='obter_conquistas') {
         const t=tabela.find(t=>t.user_id===user.id)
-        return json({versao:1,competicaoId:competicao,utilizadorId:user.id,epoca:{id:params.p_season_id},exatos:t.resultados_exatos,jornadasCampeao:[{id:jornadaAnterior,pontos:t.pontos}]})
+        return json({versao:1,competicaoId:competicao,utilizadorId:user.id,epoca:{id:params.p_season_id},exatos:t.resultados_exatos,jornadasCampeao:t.user_id===ids.admin?[{id:jornadaAnterior,pontos:t.pontos}]:[]})
       }
 
       if(nome==='obter_meus_pontos') return json([])
