@@ -110,7 +110,11 @@ Deno.serve(async req => {
   }
 
   if (body.acao === 'associar-manuais') {
-    if (agendado || !competicaoValida(body.competicao) || !Number.isInteger(body.ano) ||
+    // O agendador pode comparar calendários. Só uma sessão de administrador confirma associações.
+    if (agendado && body.previa !== true) {
+      return responder(403, { erro: 'Confirma a associação numa sessão de administrador.' });
+    }
+    if (!competicaoValida(body.competicao) || !Number.isInteger(body.ano) ||
         body.ano! < 2000 || body.ano! > 2100 || typeof body.previa !== 'boolean') {
       return responder(400, { erro: 'Escolhe a competição e o ano da época oficial.' });
     }
