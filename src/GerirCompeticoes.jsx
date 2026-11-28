@@ -117,144 +117,40 @@ async function criarEpoca(competicaoId) {
   }
 }
   return (
-    <div style={{ color: '#f8fafc' }}>
-      <h3 style={{ color: '#e8c76a' }}>
-        🏆 Nova competição
-      </h3>
-
-      <form onSubmit={criarCompeticao}>
-        <input
-          type="text"
-          placeholder="Nome da competição"
-          value={nome}
-          onChange={e => setNome(e.target.value)}
-          required
-          maxLength={100}
-          style={campo}
-        />
-
-        <textarea
-          placeholder="Descrição (opcional)"
-          value={descricao}
-          onChange={e => setDescricao(e.target.value)}
-          rows={3}
-          style={campo}
-        />
-
-        <button
-          type="submit"
-          disabled={guardar}
-          style={botao}
-        >
-          {guardar ? 'A criar...' : '+ Criar competição'}
-        </button>
-      </form>
-
-      {erro && (
-        <p role="alert" style={{ color: '#fca5a5' }}>
-          {erro}
-        </p>
-      )}
-
-      {mensagem && (
-        <p role="status" style={{ color: '#86efac' }}>
-          {mensagem}
-        </p>
-      )}
-
-      <h3 style={{ color: '#e8c76a', marginTop: 32 }}>
-        Competições existentes
-      </h3>
-
-      {carregar ? (
-        <p>A carregar competições...</p>
-      ) : competicoes.length === 0 ? (
-        <p>Ainda não existem competições.</p>
-      ) : (
-        <div style={{ display: 'grid', gap: 12 }}>
+    <div className="pl-admin-competicoes">
+      <p className="pl-admin-kicker">Estrutura da liga</p><h2>Competições e épocas</h2>
+      <p className="pl-admin-nota">Cria e consulta as competições e as respetivas épocas.</p>
+      <section className="pl-admin-painel">
+        <h3>Nova competição</h3>
+        <form className="pl-admin-form" onSubmit={criarCompeticao}>
+          <label>Nome da competição<input type="text" value={nome} onChange={e => setNome(e.target.value)} required maxLength={100} /></label>
+          <label>Descrição (opcional)<textarea value={descricao} onChange={e => setDescricao(e.target.value)} rows={3} /></label>
+          <button type="submit" className="pl-gold-button" disabled={guardar}>{guardar ? 'A criar…' : '+ Criar competição'}</button>
+        </form>
+      </section>
+      {erro && <p className="pl-admin-erro" role="alert">{erro}</p>}
+      {mensagem && <p className="pl-admin-sucesso" role="status">{mensagem}</p>}
+      <h3>Competições existentes</h3>
+      {carregar ? <p role="status">A carregar competições…</p> : competicoes.length === 0 ? <p>Ainda não existem competições.</p> : (
+        <div className="pl-admin-lista-competicoes">
           {competicoes.map(competicao => (
-            <div key={competicao.id} style={cartao}>
-              <strong>{competicao.name}</strong>
-<div style={{ marginTop: 12 }}>
-  <strong style={{ color: '#e8c76a' }}>Épocas</strong>
-
-  {epocas
-    .filter(epoca => epoca.competition_id === competicao.id)
-    .map(epoca => (
-      <p key={epoca.id} style={{ color: '#cbd5e1' }}>
-        📅 {epoca.name} — {epoca.status}
-      </p>
-    ))}
-    <div style={{ display: 'flex', gap: 10, marginTop: 12, flexWrap: 'wrap' }}>
-  <input
-    type="text"
-    placeholder="Nova época (ex.: 2027/28)"
-    value={nomeEpoca[competicao.id] || ''}
-    onChange={e => setNomeEpoca(anterior => ({
-      ...anterior,
-      [competicao.id]: e.target.value
-    }))}
-    maxLength={50}
-    style={{ ...campo, flex: 1, marginBottom: 0, minWidth: 160 }}
-  />
-
-  <button
-    type="button"
-    onClick={() => criarEpoca(competicao.id)}
-    disabled={aCriarEpoca === competicao.id}
-    style={botao}
-  >
-    {aCriarEpoca === competicao.id ? 'A criar...' : '+ Criar época'}
-  </button>
-</div>
-</div>
-              <p style={{ color: '#94a3b8' }}>
-                {competicao.description || 'Sem descrição'}
-              </p>
-
-              <span style={{
-                color: competicao.active
-                  ? '#86efac'
-                  : '#f0d477'
-              }}>
-                {competicao.active
-                  ? '● Ativa'
-                  : '○ Inativa'}
-              </span>
-            </div>
+            <article key={competicao.id} className="pl-admin-painel">
+              <div className="pl-admin-competicao-topo"><h3>{competicao.name}</h3><span className={`pl-admin-estado ${competicao.active ? 'ok' : ''}`}>{competicao.active ? 'Ativa' : 'Inativa'}</span></div>
+              <p className="pl-admin-nota">{competicao.description || 'Sem descrição'}</p>
+              <h4>Épocas</h4>
+              <ul className="pl-admin-epocas">
+                {epocas.filter(epoca => epoca.competition_id === competicao.id).map(epoca => (
+                  <li key={epoca.id}><span>{epoca.name}</span><span className={`pl-admin-estado ${epoca.status === 'active' ? 'ok' : ''}`}>{({ active: 'Ativa', planned: 'Planeada', completed: 'Concluída' })[epoca.status] || epoca.status}</span></li>
+                ))}
+              </ul>
+              <div className="pl-admin-form pl-admin-form-inline">
+                <label>Nova época<input type="text" placeholder="Ex.: 2027/28" value={nomeEpoca[competicao.id] || ''} onChange={e => setNomeEpoca(anterior => ({ ...anterior, [competicao.id]: e.target.value }))} maxLength={50} /></label>
+                <button type="button" className="pl-gold-button" onClick={() => criarEpoca(competicao.id)} disabled={aCriarEpoca === competicao.id}>{aCriarEpoca === competicao.id ? 'A criar…' : '+ Criar época'}</button>
+              </div>
+            </article>
           ))}
         </div>
       )}
     </div>
   )
-}
-
-const campo = {
-  display: 'block',
-  width: '100%',
-  padding: 13,
-  marginBottom: 12,
-  background: '#111722',
-  border: '1px solid #594821',
-  borderRadius: 10,
-  color: '#f8fafc',
-  fontSize: 14,
-  boxSizing: 'border-box'
-}
-
-const botao = {
-  background: 'linear-gradient(135deg,#f0d477,#c69c32)',
-  color: '#211806',
-  border: 0,
-  borderRadius: 10,
-  padding: '13px 20px',
-  fontWeight: 'bold',
-  cursor: 'pointer'
-}
-
-const cartao = {
-  background: '#1b2535',
-  border: '1px solid #3d3b30',
-  borderRadius: 14,
-  padding: 18
 }

@@ -1,0 +1,179 @@
+import assert from 'node:assert/strict'
+import { spawn } from 'node:child_process'
+import { mkdir } from 'node:fs/promises'
+import { resolve } from 'node:path'
+import { pathToFileURL } from 'node:url'
+import { origem, competicao, jogoAberto, jogoAdiado, instalarBackendFicticio, validarPedidos } from './backendFicticio.mjs'
+
+const modulo = process.env.PL_PLAYWRIGHT_MODULE
+if(!modulo) throw new Error('PL_PLAYWRIGHT_MODULE deve apontar para a instalação isolada do Playwright.')
+const { chromium, webkit, devices } = await import(pathToFileURL(resolve(modulo)).href)
+const pasta = resolve('test-results/browser')
+await mkdir(pasta, { recursive:true })
+const servidor = spawn(process.execPath,['node_modules/vite/bin/vite.js','preview','--host','127.0.0.1','--port','4173','--strictPort'],{stdio:'inherit'})
+const espera = ms => new Promise(r=>setTimeout(r,ms))
+
+async function esperarServidor() {
+  for(let i=0;i<80;i++){
+    try {if((await fetch(origem)).ok) return} catch { /* aguarda o servidor local */ }
+    if(servidor.exitCode!==null) throw new Error('Servidor terminou antes do teste.')
+    await espera(250)
+  }
+  throw new Error('Servidor local indisponível.')
+}
+async function visivel(locator) { await locator.waitFor({state:'visible',timeout:12000}) }
+async function texto(locator,valor) {
+  await locator.waitFor({state:'visible',timeout:12000})
+  const fim=Date.now()+10000
+  while(Date.now()<fim) {
+    if((await locator.innerText()).includes(valor)) return
+    await espera(100)
+  }
+  assert.fail('Esperado '+valor+'; recebido '+await locator.innerText())
+}
+async function abrirConta(page,papel) {
+  await page.goto(origem)
+  await page.getByLabel('Email',{exact:true}).fill(papel+'@example.invalid')
+  await page.getByLabel('Palavra-passe',{exact:true}).fill('palavra-passe-de-teste')
+  await page.getByRole('button',{name:'Entrar',exact:true}).click()
+}
+async function inicio(page) {
+  const nav=page.getByRole('navigation',{name:'Navegação principal'})
+  if(await nav.isVisible()) await nav.getByRole('button',{name:'Início',exact:true}).click()
+  else await page.locator('.pl-header').getByRole('button',{name:'Início',exact:true}).click()
+  await visivel(page.getByRole('heading',{name:'A tua liga',exact:true}))
+}
+async function largura(page,secao) {
+  const medida=await page.evaluate(()=>({largura:document.documentElement.clientWidth,conteudo:document.documentElement.scrollWidth}))
+  assert.ok(medida.conteudo<=medida.largura+2,secao+': overflow horizontal '+JSON.stringify(medida))
+}
+async function captura(page,nome) {
+  await largura(page,nome)
+  await page.screenshot({path:resolve(pasta,nome+'.png'),fullPage:true,animations:'disabled'})
+}
+
+async function participante(browser,config,nome) {
+  const contexto=await browser.newContext({...config,serviceWorkers:'block',reducedMotion:'reduce'})
+  const estado=await instalarBackendFicticio(contexto,'participant')
+  const page=await contexto.newPage()
+  const erros=[]
+  page.on('pageerror',erro=>erros.push(erro.message))
+  try {
+    await abrirConta(page,'participant')
+    await visivel(page.getByRole('button',{name:'Fazer prognóstico',exact:true}))
+    assert.equal(await page.locator('.pl-admin-atalho').count(),0,'Participante não deve ver administração')
+    await texto(page.locator('.pl-home-summary'),'0 de 1 guardados')
+    await captura(page,nome+'-inicio')
+    await page.getByRole('button',{name:'Fazer prognóstico',exact:true}).click()
+    await visivel(page.getByRole('heading',{name:'Os meus prognósticos'}))
+    const detalhe=page.locator('#detalhe-'+jogoAberto)
+    await visivel(detalhe.getByLabel('Golos de Clube Azul'))
+    await detalhe.getByRole('button',{name:'Acrescentar um golo a Clube Azul'}).click()
+    await detalhe.getByLabel('Golos de Clube Dourado').fill('0')
+    assert.equal(await detalhe.getByLabel('Golos de Clube Azul').inputValue(),'1')
+    await captura(page,nome+'-prognostico')
+    await detalhe.getByRole('button',{name:'Guardar prognóstico',exact:true}).click()
+    await texto(detalhe.locator('.pl-gravacao'),'Prognóstico guardado.')
+    assert.deepEqual(estado.gravados.map(({match_id,home_goals,away_goals})=>({match_id,home_goals,away_goals})),[{match_id:jogoAberto,home_goals:1,away_goals:0}])
+    await texto(page.locator('.pl-jogos-progresso'),'1 de 1 guardados')
+    await page.getByRole('button',{name:'Todos',exact:true}).click()
+    await page.locator('.pl-jogo-linha').filter({hasText:'Clube Norte'}).click()
+    const adiado=page.locator('#detalhe-'+jogoAdiado)
+    await texto(adiado,'Jogo adiado.')
+    assert.equal(await adiado.getByRole('spinbutton').count(),0)
+    assert.equal(await adiado.getByRole('button',{name:'Ver prognósticos',exact:true}).count(),0)
+    await page.locator('.pl-jogo-linha').filter({hasText:'Clube Este'}).click()
+    await visivel(page.getByText('Horário por confirmar.',{exact:true}))
+    await inicio(page)
+    await page.locator('.pl-home-summary').getByRole('button',{name:/Posição/}).click()
+    await visivel(page.getByRole('heading',{name:'Tabela classificativa'}))
+    await texto(page.locator('.pl-liga-eu'),'Jogador de teste')
+    await captura(page,nome+'-classificacao')
+    await page.getByRole('button',{name:'Por jornada',exact:true}).click()
+    await texto(page.locator('.pl-liga-campeoes'),'Administrador de teste')
+    await inicio(page)
+    if(await page.locator('.pl-home-shortcuts').isVisible()) await page.locator('.pl-home-shortcuts').getByRole('button',{name:'Chat',exact:true}).click()
+    else await page.locator('.pl-explorar').getByRole('button',{name:/Chat/}).click()
+    await visivel(page.getByText('Bem-vindo à liga de teste!',{exact:true}))
+    await page.getByLabel('Escreve uma mensagem').fill('Mensagem fictícia do teste')
+    await page.getByRole('button',{name:'Enviar',exact:true}).click()
+    await visivel(page.getByText('Mensagem fictícia do teste',{exact:true}))
+    assert.equal(estado.mensagens.at(-1).mensagem,'Mensagem fictícia do teste')
+    await captura(page,nome+'-chat')
+    await page.getByRole('button',{name:'Por jogo',exact:true}).click()
+    await page.getByLabel('Escolher jogo').selectOption(jogoAberto)
+    await visivel(page.getByText('Clube Azul vs Clube Dourado',{exact:true}))
+    await page.getByLabel('Escreve uma mensagem').fill('Mensagem fictícia do jogo')
+    await page.getByRole('button',{name:'Enviar',exact:true}).click()
+    await visivel(page.getByText('Mensagem fictícia do jogo',{exact:true}))
+    assert.equal(estado.mensagens.at(-1).match_id,jogoAberto)
+    assert.equal(await page.getByText('Mensagem fictícia do teste',{exact:true}).count(),0)
+    assert.equal(estado.chamadas.some(c=>c.path.endsWith('/obter_diagnostico_push')),false)
+    if(nome==='desktop') {
+      // Duas janelas partilham a sessão local. A saída numa deve fechar a outra.
+      const outra=await contexto.newPage()
+      outra.on('pageerror',erro=>erros.push(erro.message))
+      await outra.goto(origem)
+      await visivel(outra.getByRole('button',{name:'Sair',exact:true}))
+      await outra.getByRole('button',{name:'Sair',exact:true}).click()
+      await visivel(outra.getByRole('button',{name:'Entrar',exact:true}))
+      await visivel(page.getByRole('button',{name:'Entrar',exact:true}))
+      await outra.close()
+    } else {
+      await page.getByRole('button',{name:'Sair',exact:true}).click()
+      await visivel(page.getByRole('button',{name:'Entrar',exact:true}))
+    }
+    validarPedidos(estado)
+    assert.deepEqual(erros,[],'Erros JavaScript não tratados')
+    console.log('APROVADO: '+nome+' — login, prognóstico, jogo adiado/sem horário, classificação, chat, sessão e layout')
+  } finally {await contexto.close()}
+}
+
+async function administrador(browser,config,nome) {
+  const contexto=await browser.newContext({...config,serviceWorkers:'block',reducedMotion:'reduce'})
+  const estado=await instalarBackendFicticio(contexto,'admin')
+  const page=await contexto.newPage()
+  const erros=[]
+  page.on('pageerror',erro=>erros.push(erro.message))
+  try {
+    await abrirConta(page,'admin')
+    await visivel(page.locator('.pl-admin-atalho'))
+    await page.locator('.pl-admin-atalho').click()
+    await visivel(page.getByRole('heading',{name:'Centro de gestão',exact:true}))
+    for(const [titulo,valor] of [['Pedidos de aprovação','2'],['Jogos por fechar','0'],['Falhas e envios incertos','3']]) {
+      const cartao=page.locator('.pl-admin-metrica').filter({hasText:titulo})
+      await texto(cartao.locator('.pl-admin-valor'),valor)
+    }
+    await captura(page,nome+'-administracao')
+    assert.equal(estado.gravados.length,0)
+    await page.getByRole('button',{name:'Voltar à minha liga'}).click()
+    await visivel(page.getByRole('heading',{name:'A tua liga',exact:true}))
+    await page.getByRole('button',{name:'Sair',exact:true}).click()
+    await visivel(page.getByRole('button',{name:'Entrar',exact:true}))
+    validarPedidos(estado)
+    assert.deepEqual(erros,[],'Erros JavaScript não tratados')
+    console.log('APROVADO: '+nome+' — centro de gestão e indicadores administrativos')
+  } finally {await contexto.close()}
+}
+async function pendente(browser) {
+  const contexto=await browser.newContext({serviceWorkers:'block'})
+  const estado=await instalarBackendFicticio(contexto,'pending')
+  const page=await contexto.newPage()
+  try {
+    await abrirConta(page,'pending')
+    await visivel(page.getByText(/A tua conta ainda aguarda aprovação/))
+    assert.equal(await page.locator('.pl-dashboard').count(),0)
+    validarPedidos(estado)
+    console.log('APROVADO: conta pendente não entra na aplicação')
+  } finally {await contexto.close()}
+}
+
+try {
+  assert.equal(competicao,'10000000-0000-4000-8000-000000000001')
+  await esperarServidor()
+  for(const [engine,config,nome] of [[chromium,{viewport:{width:1440,height:900}},'desktop'],[webkit,devices['iPhone 13'],'iphone-emulado']]) {
+    const browser=await engine.launch({headless:true})
+    try {await participante(browser,config,nome);await administrador(browser,config,nome);if(nome==='desktop')await pendente(browser)}
+    finally {await browser.close()}
+  }
+} finally {servidor.kill('SIGTERM')}

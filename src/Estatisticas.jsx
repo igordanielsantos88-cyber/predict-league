@@ -2,213 +2,47 @@ import DestaquesEpoca, { EvolucaoClassificacao } from './DestaquesEpoca'
 import { competicoes } from './competicoesOficiais'
 import { useEffect, useId, useState } from 'react'
 import { supabase } from './supabase'
+import IconePainel from './IconePainel'
+import './estatisticas.css'
 
-const estilos = `
-  .pl-estatisticas {
-    color: #f8fafc;
-    font-family: Arial, sans-serif;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .pl-estatisticas-controlos { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:20px; }
-  .pl-estatisticas-controlos select, .pl-estatisticas-controlos button { background:#1b2535; color:#f8fafc; border:1px solid #8f722e; border-radius:10px; padding:12px; font:inherit; max-width:100%; }
-  .pl-estatisticas-controlos button { cursor:pointer; }
-  .pl-estatisticas-controlos button:disabled { opacity:.5; cursor:wait; }
-  .pl-estatisticas-controlos :focus-visible { outline:2px solid #f0d477; outline-offset:3px; }
-  .pl-estatisticas-teste { padding:12px 16px; border:1px solid #8f722e; border-radius:10px; color:#f0d477; margin-bottom:20px; line-height:1.6; }
-  .pl-estatisticas-jornada { margin-bottom:20px; }
-  .pl-estatisticas-jornada strong { overflow-wrap:anywhere; }
-  .pl-estatisticas-jornada .pl-estatisticas-barra-fundo { height:18px; }
-  .pl-estatisticas-parcial { background:linear-gradient(90deg,#365675,#7fb4e2); }
-  .pl-estatisticas * {
-    box-sizing: border-box;
-  }
-
-  .pl-estatisticas-titulo {
-    color: #e8c76a;
-    font-size: clamp(22px, 4vw, 28px);
-    margin: 0 0 10px;
-  }
-
-  .pl-estatisticas-separadores {
-    display: grid;
-    grid-template-columns: .9fr 1.25fr .95fr;
-    gap: 6px;
-    margin-bottom: 16px;
-    max-width: 420px;
-  }
-
-  .pl-estatisticas .pl-estatisticas-separadores button[role="tab"] {
-    min-width: 0;
-    min-height: 44px;
-    padding: 6px 3px;
-    border: 1px solid #39475c;
-    border-radius: 10px;
-    background: #1b2535;
-    color: #f8fafc;
-    font: inherit;
-    font-size: clamp(12px, 3.6vw, 15px);
-    cursor: pointer;
-  }
-
-  .pl-estatisticas-separadores button[aria-selected="true"] {
-    background: #f0d477;
-    border-color: transparent;
-    color: #261d0c;
-    font-weight: bold;
-  }
-
-  .pl-estatisticas-separadores button:focus-visible,
-  .pl-estatisticas [role="tabpanel"]:focus-visible,
-  .pl-estatisticas details summary:focus-visible {
-    outline: 2px solid #f0d477;
-    outline-offset: 3px;
-  }
-
-  .pl-estatisticas [role="tabpanel"] { min-width: 0; }
-  .pl-estatisticas [role="tabpanel"] > .pl-estatisticas-destaque-grid { margin-bottom: 14px; }
-  .pl-estatisticas details summary { color: #e8c76a; cursor: pointer; font-weight: bold; }
-  .pl-estatisticas details[open] summary { margin-bottom: 18px; }
-
-  .pl-estatisticas-destaque-grid {
-    display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 15px;
-  }
-
-  .pl-estatisticas-destaque-item {
-    background: #0d1523;
-    border: 1px solid #594821;
-    border-radius: 13px;
-    padding: 20px 12px;
-    text-align: center;
-  }
-
-  .pl-estatisticas-destaque-item strong {
-    display: block;
-    font-size: clamp(24px, 4vw, 34px);
-    color: #f0d477;
-    margin-bottom: 9px;
-  }
-
-  .pl-estatisticas-destaque-item span {
-    color: #94a3b8;
-    font-size: 12px;
-  }
-
-  .pl-estatisticas-totais { display: grid; margin: 0 0 20px; }
-  .pl-estatisticas-totais div { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; }
-  .pl-estatisticas-totais dd { margin: 0; color: #f0d477; }
-
-  .pl-estatisticas-analise {
-    background: #111827;
-    border: 1px solid #3d3b30;
-    border-radius: 18px;
-    padding: 25px;
-    margin-bottom: 25px;
-  }
-
-  .pl-estatisticas-desempenho { padding: 0; list-style: none; margin: 0 0 12px; }
-  .pl-estatisticas-desempenho li {
-    display: grid; gap: 6px; padding: 10px 0; border-bottom: 1px solid #39475c;
-  }
-
-  .pl-estatisticas-analise h3 {
-    color: #e8c76a;
-    font-size: 19px;
-    margin: 0 0 22px;
-  }
-
-  .pl-estatisticas-barra-linha {
-    margin-bottom: 23px;
-  }
-
-  .pl-estatisticas-barra-linha:last-child {
-    margin-bottom: 0;
-  }
-
-  .pl-estatisticas-barra-topo {
-    display: flex;
-    justify-content: space-between;
-    gap: 12px;
-    margin-bottom: 10px;
-    font-size: 13px;
-  }
-
-  .pl-estatisticas-barra-topo span {
-    color: #cbd5e1;
-  }
-
-  .pl-estatisticas-barra-topo strong {
-    color: #f0d477;
-  }
-
-  .pl-estatisticas-barra-fundo {
-    height: 12px;
-    background: #29384d;
-    border-radius: 20px;
-    overflow: hidden;
-  }
-
-  .pl-estatisticas-barra-progresso {
-    height: 100%;
-    background: linear-gradient(90deg, #98741f, #f0d477);
-    border-radius: 20px;
-    transition: width .4s;
-  }
-
-  .pl-estatisticas-nota {
-    color: #94a3b8;
-    font-size: 12px;
-    line-height: 1.8;
-    margin-top: 20px;
-  }
-
-  .pl-estatisticas-vazio {
-    padding: 25px;
-    background: #111827;
-    border: 1px dashed #594821;
-    border-radius: 14px;
-    color: #94a3b8;
-    text-align: center;
-  }
-
-  .pl-estatisticas-erro {
-    padding: 16px;
-    background: #ef444410;
-    border: 1px solid #ef444460;
-    border-radius: 10px;
-    color: #fca5a5;
-  }
-
-  .pl-destaques-lista { padding: 0; list-style: none; margin: 12px 0; }
-  .pl-destaques-lista li { padding: 10px 0; border-bottom: 1px solid #39475c; overflow-wrap: anywhere; }
-  .pl-destaques-lista li strong { color: #f0d477; }
-  .pl-destaques-grafico { overflow-x: auto; margin: 12px 0; padding-bottom: 8px; }
-  .pl-destaques-curva { position: relative; height: 190px; }
-  .pl-destaques-curva svg { position: absolute; inset: 0; }
-  .pl-destaques-ponto {
-    position: absolute; transform: translate(-50%, -50%); cursor: pointer; color: #f8fafc;
-    background: #26334a; border: 1px solid #f0d477; border-radius: 12px; min-width: 44px; min-height: 44px;
-  }
-  .pl-destaques-ponto[aria-pressed="true"] { color: #221a0d; background: #f0d477; font-weight: bold; }
-  .pl-destaques-ponto:focus-visible { outline: 2px solid #f8fafc; outline-offset: 3px; }
-  .pl-destaques-jornada { position: absolute; top: 159px; transform: translateX(-50%); color: #a7b5c9; font-size: 12px; }
-  .pl-destaques-valor { margin-bottom: 4px; }
-
-  @media (max-width: 600px) {
-    .pl-estatisticas-analise { padding: 14px; margin-bottom: 14px; }
-    .pl-estatisticas-analise h3 { margin-bottom: 12px; }
-    .pl-estatisticas-destaque-grid { gap: 6px; }
-    .pl-estatisticas-destaque-item { padding: 9px 4px; }
-    .pl-estatisticas-destaque-item strong { margin-bottom: 4px; font-size: clamp(20px, 5.6vw, 28px); }
-    .pl-estatisticas-destaque-item span { font-size: 11px; }
-  }
-`
 
 function percentagem(valor, total) {
   return total > 0 ? `${(100 * valor / total).toFixed(1).replace('.', ',')}%` : '—'
+}
+
+function DistribuicaoAcertos({ resumo }) {
+  const total = resumo.jogosPontuados
+  const partes = [
+    ['Resultados exatos', resumo.exatos, '#e8c76a'],
+    ['Só tendência', resumo.soTendencia, '#75c6ad'],
+    ['Errados', resumo.errados, '#71839d'],
+  ]
+  let offset = 0
+  return (
+    <section className="pl-estatisticas-analise" aria-labelledby="pl-estatisticas-distribuicao">
+      <p className="pl-estatisticas-kicker">Precisão</p>
+      <h3 id="pl-estatisticas-distribuicao">Os teus acertos</h3>
+      {total > 0 ? <div className="pl-estatisticas-donut-layout">
+        <div className="pl-estatisticas-donut">
+          <svg viewBox="0 0 120 120" aria-hidden="true">
+            <circle cx="60" cy="60" r="48" stroke="#29384d" strokeWidth="12" fill="none" />
+            {partes.map(([nome, valor, cor]) => {
+              const tamanho = 100 * valor / total
+              const inicio = offset
+              offset += tamanho
+              return <circle key={nome} cx="60" cy="60" r="48" pathLength="100" fill="none" stroke={cor} strokeWidth="12"
+                strokeDasharray={`${tamanho} ${100 - tamanho}`} strokeDashoffset={-inicio} transform="rotate(-90 60 60)" />
+            })}
+          </svg>
+          <div><strong>{percentagem(resumo.exatos + resumo.soTendencia, total)}</strong><span>Taxa de acerto</span></div>
+        </div>
+        <div className="pl-estatisticas-legenda">{partes.map(([nome, valor, cor]) => (
+          <div key={nome}><span className="pl-estatisticas-legenda-cor" style={{ background: cor }} /><span>{nome}<small>{percentagem(valor, total)}</small></span><strong>{valor}</strong></div>
+        ))}</div>
+      </div> : <p>Ainda não tens prognósticos pontuados.</p>}
+      <p className="pl-estatisticas-nota">A taxa de acerto inclui resultados exatos e tendências certas. Base: {total} prognósticos pontuados. Jogos terminados sem prognóstico: {resumo.semPrognostico}.</p>
+    </section>
+  )
 }
 
 function obterMelhoresJornadas(jornadas) {
@@ -311,6 +145,7 @@ function DesempenhoPrognosticos({ competicaoId, epocaId }) {
                 </div>
                 <span>{linha.acertos} {linha.acertos === 1 ? 'acerto' : 'acertos'} em {linha.jogos} {linha.jogos === 1 ? 'jogo' : 'jogos'}
                   {' · '}{percentagem(linha.acertos, linha.jogos)}{' · '}{linha.exatos} {linha.exatos === 1 ? 'exato' : 'exatos'}</span>
+                <div className="pl-estatisticas-barra-fundo" aria-hidden="true"><div className="pl-estatisticas-barra-progresso" style={{ width: `${linha.jogos > 0 ? Math.min(100, 100 * linha.acertos / linha.jogos) : 0}%` }} /></div>
               </li>
             ))}
           </ul>
@@ -382,13 +217,21 @@ function PaineisEstatisticas({ competicaoId, dados, aba, id, desempenhoVisitado 
       <section id={`${id}-painel-resumo`} aria-labelledby={`${id}-aba-resumo`}
         role="tabpanel" tabIndex={0} hidden={aba !== 'resumo'}>
         <div className="pl-estatisticas-destaque-grid">
-          <div className="pl-estatisticas-destaque-item"><strong>{resumo.pontos}</strong><span>Pontos</span></div>
-          <div className="pl-estatisticas-destaque-item"><strong>{resumo.jogosPontuados > 0 && dados.posicao != null ? `${dados.posicao}.º` : '—'}</strong><span>Posição</span></div>
-          <div className="pl-estatisticas-destaque-item"><strong>{percentagem(resumo.exatos + resumo.soTendencia, resumo.jogosPontuados)}</strong><span>Taxa de acerto</span></div>
+          {[
+            ['liga', resumo.pontos, 'Pontos'],
+            ['estatisticas', resumo.jogosPontuados > 0 && dados.posicao != null ? `${dados.posicao}.º` : '—', 'Posição'],
+            ['prognosticos', percentagem(resumo.exatos + resumo.soTendencia, resumo.jogosPontuados), 'Taxa de acerto'],
+            ['visto', resumo.exatos, 'Resultados exatos'],
+            ['jornadas', resumo.jogosPontuados, 'Prognósticos pontuados'],
+            ['conquistas', dados.pontosLider == null ? '—' : Math.max(0, dados.pontosLider - resumo.pontos), 'Pontos para o líder'],
+          ].map(([icone, valor, nome]) => <div className="pl-estatisticas-destaque-item" key={nome}><span className="pl-estatisticas-icone"><IconePainel nome={icone} tamanho={20} /></span><strong>{valor}</strong><span>{nome}</span></div>)}
         </div>
+        <div className="pl-estatisticas-resumo-grid">
+        <DistribuicaoAcertos resumo={resumo} />
         <SecaoDestaques estado={estado} tentar={tentar}>
           {destaques => <EvolucaoClassificacao jornadas={destaques.evolucao} visivel={aba === 'resumo'} />}
         </SecaoDestaques>
+        </div>
         {resumo.totalJogos === 0 && <p className="pl-estatisticas-vazio">Esta época ainda não tem jogos registados.</p>}
         {resumo.totalJogos > 0 && resumo.jogosPontuados === 0 && <p className="pl-estatisticas-vazio">Ainda não tens prognósticos pontuados nesta época.</p>}
       </section>
@@ -396,7 +239,7 @@ function PaineisEstatisticas({ competicaoId, dados, aba, id, desempenhoVisitado 
       <section id={`${id}-painel-desempenho`} aria-labelledby={`${id}-aba-desempenho`}
         role="tabpanel" tabIndex={0} hidden={aba !== 'desempenho'}>
         {desempenhoVisitado && <DesempenhoPrognosticos competicaoId={competicaoId} epocaId={epocaId} />}
-        <details className="pl-estatisticas-analise">
+        <details className="pl-estatisticas-analise" open>
           <summary>Pontos por jornada</summary>
           {!dados.jornadas.length && <p>Não existem jornadas registadas nesta época.</p>}
           {dados.jornadas.map(j => <div className="pl-estatisticas-jornada" key={j.id}>
@@ -517,9 +360,8 @@ export default function Estatisticas({ competicaoId }) {
   }
 
   return (
-    <div className="pl-estatisticas pl-secao">
-      <style>{estilos}</style>
-      <h2 className="pl-estatisticas-titulo">Estatísticas</h2>
+    <div className="pl-estatisticas">
+      <header className="pl-estatisticas-header"><p className="pl-estatisticas-kicker">Centro de análise</p><h2 className="pl-estatisticas-titulo">O meu desempenho</h2><p>Descobre os teus pontos fortes e acompanha a tua evolução.</p></header>
       <div className="pl-estatisticas-controlos">
         {epocas.length > 0 && <>
           <label htmlFor="pl-estatisticas-epoca">Época</label>
@@ -531,7 +373,7 @@ export default function Estatisticas({ competicaoId }) {
             </option>)}
           </select>
         </>}
-        <button type="button" disabled={aCarregar} onClick={() => setAtualizacao(v => v + 1)}>Atualizar</button>
+        <button type="button" disabled={aCarregar} onClick={() => setAtualizacao(v => v + 1)}><IconePainel nome="atualizar" tamanho={17} /> Atualizar</button>
       </div>
       {aCarregar && <p role="status">A carregar estatísticas...</p>}
       {erro && <div className="pl-estatisticas-erro" role="alert">{erro}</div>}

@@ -1,0 +1,13 @@
+SET LOCAL lock_timeout = '4s';
+SET LOCAL statement_timeout = '30s';
+CREATE INDEX IF NOT EXISTS chat_messages_match_id_idx ON public.chat_messages (match_id);
+CREATE INDEX IF NOT EXISTS chat_messages_user_id_idx ON public.chat_messages (user_id);
+CREATE INDEX IF NOT EXISTS competition_members_user_id_idx ON public.competition_members (user_id);
+CREATE INDEX IF NOT EXISTS competitions_created_by_idx ON public.competitions (created_by);
+CREATE INDEX IF NOT EXISTS jornadas_season_id_idx ON public.jornadas (season_id);
+CREATE INDEX IF NOT EXISTS match_reminders_user_id_idx ON public.match_reminders (user_id);
+CREATE INDEX IF NOT EXISTS matches_competition_id_idx ON public.matches (competition_id);
+CREATE INDEX IF NOT EXISTS matches_created_by_idx ON public.matches (created_by);
+CREATE INDEX IF NOT EXISTS matches_jornada_id_idx ON public.matches (jornada_id);
+CREATE INDEX IF NOT EXISTS predictions_user_id_idx ON public.predictions (user_id);
+CREATE INDEX IF NOT EXISTS season_standings_user_id_idx ON public.season_standings (user_id);

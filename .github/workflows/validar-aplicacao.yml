@@ -1,0 +1,114 @@
+name: Validar aplicação
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: validar-aplicacao-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Obter código
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Preparar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
+      - name: Testes unitários
+        run: npm test
+      - name: Verificação estática
+        run: npm run lint
+      - name: Compilação
+        run: npm run build
+      - name: Auditoria das dependências de produção
+        run: npm audit --omit=dev --audit-level=high
+
+  navegador:
+    name: Navegador isolado (desktop e iPhone emulado)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    needs: validar
+    steps:
+      - name: Obter código
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Preparar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
+      - name: Compilar com backend exclusivamente local
+        env:
+          VITE_SUPABASE_URL: http://127.0.0.1:4173
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ficticio_sem_validade
+        run: npm run build
+      - name: Instalar Playwright isoladamente
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pl-browser" --no-save --no-audit --no-fund --no-package-lock playwright@1.58.2
+          node "$RUNNER_TEMP/pl-browser/node_modules/playwright/cli.js" install --with-deps chromium webkit
+      - name: Validar interface sem acesso a dados reais
+        run: |
+          PL_PLAYWRIGHT_MODULE="$RUNNER_TEMP/pl-browser/node_modules/playwright/index.mjs" node scripts/validar-navegador.mjs
+      - name: Guardar capturas de dados fictícios
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validacao-visual-dados-ficticios
+          path: test-results/browser/
+          if-no-files-found: ignore
+          retention-days: 7
+
+  seguranca_sql:
+    name: Segurança SQL (PostgreSQL descartável)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-ficticio-ci
+          POSTGRES_DB: predict_test
+        options: >-
+          --health-cmd "pg_isready -U postgres -d predict_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Obter código
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Aplicar migrações e testar regras de prognósticos com dados fictícios
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          {
+            cat tests/sql/fixture_seguranca.sql
+            printf '\nBEGIN;\n'
+            cat supabase/migrations/20261128174844_reforcar_prognosticos_e_permissoes.sql
+            printf '\nCOMMIT;\nBEGIN;\n'
+            cat supabase/migrations/20261128174911_indices_chaves_estrangeiras.sql
+            printf '\nCOMMIT;\n'
+            cat tests/sql/prognosticos_seguranca.sql
+          } | docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d predict_test

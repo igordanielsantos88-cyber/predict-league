@@ -8,6 +8,7 @@ import ImportarJogosOficiais from './ImportarJogosOficiais'
 import EmblemaEquipa from './EmblemaEquipa'
 import CorrigirEmblema from './CorrigirEmblema'
 import MarcadoresPorRever from './MarcadoresPorRever'
+import IconePainel from './IconePainel'
 
 const estilos = `
   .pl-jornadas {
@@ -353,7 +354,7 @@ function PendenciasJogos({ titulo, pendencias, ocupado, abrir, acao }) {
   )
 }
 
-export default function Jornadas({ competicaoId }) {
+export default function Jornadas({ competicaoId, soPorFecharInicial = false }) {
   const [epoca, setEpoca] = useState(null)
   const [jornadas, setJornadas] = useState([])
   const [jogos, setJogos] = useState([])
@@ -377,7 +378,7 @@ export default function Jornadas({ competicaoId }) {
   const [ocupado, setOcupado] = useState(false)
   const [erro, setErro] = useState('')
   const [aCarregar, setACarregar] = useState(true)
-  const [soPorFechar, setSoPorFechar] = useState(false)
+  const [soPorFechar, setSoPorFechar] = useState(soPorFecharInicial)
   const [agora, setAgora] = useState(Date.now)
   const focoResultado = useRef(null)
 
@@ -718,7 +719,8 @@ export default function Jornadas({ competicaoId }) {
     <div className="pl-jornadas">
       <style>{estilos}</style>
 
-      <h2>📅 Gerir Jornadas — {epoca.name}</h2>
+      <p className="pl-admin-kicker">Calendário e resultados</p>
+      <h2>Gerir jornadas — {epoca.name}</h2>
 
       <p className="pl-jornadas-subtitulo">
         Organiza os jogos da época ativa, escolhe os dois
@@ -740,7 +742,7 @@ export default function Jornadas({ competicaoId }) {
         atualizarJogos={() => atualizarListas(epoca.id)} />
 
       <section className="pl-jornadas-painel">
-        <h3>➕ Criar nova jornada</h3>
+        <h3><IconePainel nome="mais-golo" tamanho={19} /> Criar nova jornada</h3>
 
         <div className="pl-jornadas-formulario">
           <input
@@ -763,7 +765,7 @@ export default function Jornadas({ competicaoId }) {
       </section>
 
       <h3 className="pl-jornadas-lista-titulo">
-        📋 Jornadas criadas ({jornadas.length})
+        Jornadas criadas ({jornadas.length})
       </h3>
 
       <div className="pl-jornadas-acoes pl-jornadas-filtros" role="group" aria-label="Filtrar jogos">
@@ -801,7 +803,7 @@ export default function Jornadas({ competicaoId }) {
             <div className="pl-jornadas-cabecalho">
               <div>
                 <h3>
-                  📅 {jornada.nome || `Jornada ${jornada.numero}`}
+                  <IconePainel nome="jornadas" tamanho={19} /> {jornada.nome || `Jornada ${jornada.numero}`}
                 </h3>
 
                 <span className="pl-jornadas-contagem">

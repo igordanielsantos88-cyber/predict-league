@@ -1,46 +1,14 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import IconePainel from './IconePainel'
+import './duelosConquistas.css'
 
-const estilos = `
-  .pl-duelo { color:#f8fafc; font-family:Arial,sans-serif; width:100%; min-width:0; }
-  .pl-duelo * { box-sizing:border-box; }
-  .pl-duelo h2 { color:#e8c76a; font-size:clamp(22px,4vw,28px); margin:0 0 12px; }
-  .pl-duelo h3 { color:#e8c76a; font-size:19px; margin:0 0 18px; }
-  .pl-duelo p { line-height:1.7; }
-  .pl-duelo-nota { color:#a7b5c9; font-size:13px; line-height:1.7; }
-  .pl-duelo-controlos { display:flex; flex-wrap:wrap; align-items:end; gap:14px; margin:24px 0; }
-  .pl-duelo-campo { display:flex; flex-direction:column; gap:8px; flex:1 1 200px; min-width:0; }
-  .pl-duelo label { color:#e8c76a; font-size:13px; font-weight:bold; }
-  .pl-duelo select,.pl-duelo button { font:inherit; border:1px solid #8f722e; border-radius:10px; padding:12px; background:#1b2535; color:#f8fafc; max-width:100%; }
-  .pl-duelo button { cursor:pointer; }
-  .pl-duelo button:disabled { cursor:wait; opacity:.5; }
-  .pl-duelo :focus-visible { outline:2px solid #f0d477; outline-offset:3px; }
-  .pl-duelo-painel { border:1px solid #594821; border-radius:18px; padding:23px; margin-bottom:22px; background:linear-gradient(145deg,#1b2535,#111827); min-width:0; }
-  .pl-duelo-aviso { border:1px solid #8f722e; padding:14px 18px; border-radius:12px; color:#f0d477; margin:16px 0; line-height:1.6; }
-  .pl-duelo-erro { background:#ef444410; border:1px solid #ef444460; color:#fca5a5; padding:16px; border-radius:12px; margin-bottom:20px; }
-  .pl-duelo-confronto { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:center; gap:12px; text-align:center; }
-  .pl-duelo-jogador { min-width:0; padding:20px 10px; border:1px solid #594821; border-radius:14px; background:#0d1523; }
-  .pl-duelo-jogador h3 { color:#f8fafc; overflow-wrap:anywhere; margin-bottom:12px; }
-  .pl-duelo-jogador strong { display:block; font-size:clamp(28px,6vw,40px); color:#f0d477; margin-bottom:8px; }
-  .pl-duelo-jogador.outro strong { color:#9ccbf3; }
-  .pl-duelo-jogador span { font-size:12px; color:#a7b5c9; }
-  .pl-duelo-diferenca { text-align:center; color:#e8c76a; margin:18px 0 0; }
-  .pl-duelo-scroll { overflow-x:auto; }
-  .pl-duelo table { border-collapse:collapse; width:100%; font-size:14px; table-layout:fixed; }
-  .pl-duelo th,.pl-duelo td { padding:13px 10px; border-bottom:1px solid #29384d; text-align:center; overflow-wrap:anywhere; }
-  .pl-duelo th:first-child { text-align:left; width:42%; }
-  .pl-duelo thead th { color:#e8c76a; }
-  .pl-duelo tbody th { font-weight:normal; color:#cbd5e1; }
-  .pl-duelo tbody tr:last-child > * { border-bottom:0; }
-  .pl-duelo-ronda { margin:22px 0; }
-  .pl-duelo-ronda h4 { margin:0 0 12px; overflow-wrap:anywhere; }
-  .pl-duelo-barra-linha { display:grid; grid-template-columns:minmax(65px,100px) minmax(0,1fr) 42px; align-items:center; gap:10px; margin:10px 0; font-size:13px; }
-  .pl-duelo-barra-linha > span { overflow-wrap:anywhere; }
-  .pl-duelo-barra-fundo { background:#29384d; height:14px; border-radius:10px; overflow:hidden; }
-  .pl-duelo-barra { background:linear-gradient(90deg,#98741f,#f0d477); height:100%; border-radius:10px; }
-  .pl-duelo-barra.outro { background:linear-gradient(90deg,#365675,#9ccbf3); }
-  @media(max-width:600px) { .pl-duelo-painel { padding:16px 12px; } .pl-duelo-confronto { gap:6px; } .pl-duelo-jogador { padding:15px 6px; } .pl-duelo-jogador h3 { font-size:15px; } .pl-duelo th,.pl-duelo td { padding:12px 6px; font-size:12px; } }
-`
+
+function AvatarDuelo({ nome }) {
+  const partes = String(nome || '').trim().split(/\s+/).filter(Boolean)
+  const iniciais = partes.length ? (partes.length === 1 ? Array.from(partes[0]).slice(0, 2).join('') : Array.from(partes[0])[0] + Array.from(partes.at(-1))[0]).toLocaleUpperCase('pt-PT') : '—'
+  return <span className="pl-duelo-avatar" aria-hidden="true">{iniciais}</span>
+}
 
 function taxaAcerto(jogador) {
   return jogador.pontuados > 0
@@ -150,9 +118,8 @@ export default function Duelo({ competicaoId }) {
   }
 
   return (
-    <div className="pl-duelo pl-secao">
-      <style>{estilos}</style>
-      <h2>Frente a frente</h2>
+    <div className="pl-duelo">
+      <header className="pl-dc-header"><p className="pl-dc-kicker">Arena de competição</p><h2>Frente a frente</h2></header>
       <p className="pl-duelo-nota">Compara o teu desempenho com outro participante. Esta comparação não atribui pontos extra nem altera a classificação.</p>
       <div className="pl-duelo-controlos">
         {opcoes?.epocas.length > 0 && <div className="pl-duelo-campo">
@@ -173,7 +140,7 @@ export default function Duelo({ competicaoId }) {
         <button type="button" disabled={aCarregar} onClick={() => {
           escolher(epocaId, adversarioEscolhido)
           setAtualizacao(v => v + 1)
-        }}>Atualizar</button>
+        }}><IconePainel nome="atualizar" tamanho={17} /> Atualizar</button>
       </div>
       {aCarregar && <p role="status">A carregar comparação...</p>}
       {erro && <div className="pl-duelo-erro" role="alert"><p>{erro}</p>
@@ -183,26 +150,27 @@ export default function Duelo({ competicaoId }) {
         {dados.epoca.teste && <p className="pl-duelo-aviso"><strong>Época de teste: {dados.epoca.nome}</strong><br />Estes dados não contam para o ranking histórico oficial.</p>}
         {!outro && <div className="pl-duelo-painel"><p>Ainda não existe outro participante aprovado nesta competição para comparar contigo.</p></div>}
         {eu && outro && <>
-          <section className="pl-duelo-painel">
-            <h3>{dados.epoca.nome}</h3>
+          <section className="pl-duelo-painel pl-duelo-arena">
+            <div className="pl-dc-card-heading"><div><p className="pl-dc-kicker">Duelo individual</p><h3>{dados.epoca.nome}</h3></div><span className="pl-dc-icone"><IconePainel nome="duelo" /></span></div>
             <div className="pl-duelo-confronto">
-              <div className="pl-duelo-jogador"><h3>{eu.nome} (tu)</h3><strong>{eu.pontos}</strong><span>pontos · {eu.pontuados} prognósticos pontuados</span></div>
-              <span aria-hidden="true">VS</span>
-              <div className="pl-duelo-jogador outro"><h3>{outro.nome}</h3><strong>{outro.pontos}</strong><span>pontos · {outro.pontuados} prognósticos pontuados</span></div>
+              <div className="pl-duelo-jogador"><AvatarDuelo nome={eu.nome} /><h3>{eu.nome}</h3><span className="pl-duelo-tag">Tu</span><strong>{eu.pontos}</strong><span>pontos · {eu.pontuados} prognósticos pontuados</span></div>
+              <span className="pl-duelo-vs" aria-hidden="true">VS</span>
+              <div className="pl-duelo-jogador outro"><AvatarDuelo nome={outro.nome} /><h3>{outro.nome}</h3><span className="pl-duelo-tag">Adversário</span><strong>{outro.pontos}</strong><span>pontos · {outro.pontuados} prognósticos pontuados</span></div>
             </div>
+            <div className="pl-duelo-balanca" aria-hidden="true"><span style={{ width: `${eu.pontos + outro.pontos > 0 ? 100 * eu.pontos / (eu.pontos + outro.pontos) : 50}%` }} /></div>
             <p className="pl-duelo-diferenca">{resumoDiferenca(eu, outro)}</p>
           </section>
           <section className="pl-duelo-painel">
-            <h3>Comparação da época</h3>
+            <p className="pl-dc-kicker">Desempenho</p><h3>Comparação da época</h3>
             <div className="pl-duelo-scroll"><table>
               <thead><tr><th scope="col">Indicador</th><th scope="col">{eu.nome} (tu)</th><th scope="col">{outro.nome}</th></tr></thead>
-              <tbody>{linhas.map(([titulo, meu, deles]) => <tr key={titulo}><th scope="row">{titulo}</th><td>{meu}</td><td>{deles}</td></tr>)}</tbody>
+              <tbody>{linhas.map(([titulo, meu, deles]) => <tr key={titulo}><th scope="row">{titulo}</th><td className="pl-duelo-valor-eu">{meu}</td><td className="pl-duelo-valor-outro">{deles}</td></tr>)}</tbody>
             </table></div>
             <p className="pl-duelo-nota">Só contam jogos terminados com resultado registado. A taxa de acerto inclui resultados exatos e tendências corretas, divididos pelos prognósticos pontuados de cada pessoa.
               Podem ter quantidades diferentes de prognósticos. As ausências não são contadas como erros. Os pontos já incluem os jogos bónus.</p>
           </section>
           <section className="pl-duelo-painel">
-            <h3>Pontos por jornada</h3>
+            <p className="pl-dc-kicker">Histórico</p><h3>Pontos por jornada</h3>
             {!dados.jornadas.length && <p>Esta época não tem jornadas registadas para comparar.</p>}
             {dados.jornadas.map(j => <div className="pl-duelo-ronda" key={j.id}>
               <h4>{j.nome || `Jornada ${j.numero ?? 'sem número'}`} <span className="pl-duelo-nota">· {j.concluida ? 'Concluída' : `${j.terminados}/${j.jogos} jogos terminados`}</span></h4>

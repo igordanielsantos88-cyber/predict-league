@@ -3,249 +3,11 @@ import { descreverMovimento } from './movimentoClassificacao'
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { criarImagemResumoJornada, descarregarImagem } from './imagemResumoJornada'
+import IconePainel from './IconePainel'
+import './liga.css'
+import { campeoesDaJornada } from './regrasCompeticao'
 
 
-const estilos = `
-  .pl-liga {
-    color: #f8fafc;
-    font-family: Arial, sans-serif;
-    width: 100%;
-    min-width: 0;
-  }
-
-  .pl-liga * {
-    box-sizing: border-box;
-  }
-
-  .pl-liga-titulo {
-    color: #e8c76a;
-    font-size: clamp(22px, 4vw, 28px);
-    margin: 0 0 8px;
-  }
-
-  .pl-liga-subtitulo {
-    color: #94a3b8;
-    font-size: 14px;
-    line-height: 1.6;
-    margin-bottom: 24px;
-  }
-
-  .pl-liga-filtros {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 10px;
-    margin-bottom: 24px;
-  }
-
-  .pl-liga-filtro {
-    padding: 12px 20px;
-    background: #1b2535;
-    color: #cbd5e1;
-    border: 1px solid #3d3b30;
-    border-radius: 10px;
-    font-weight: bold;
-    cursor: pointer;
-    transition: border-color .2s;
-  }
-
-  .pl-liga-filtro:hover {
-    border-color: #d4af37;
-  }
-
-  .pl-liga-filtro.ativo {
-    background: linear-gradient(135deg, #f0d477, #c69c32);
-    border-color: #d4af37;
-    color: #211806;
-  }
-
-  .pl-liga-filtro:focus-visible,
-  .pl-liga-select:focus-visible {
-    outline: 2px solid #f0d477;
-    outline-offset: 3px;
-  }
-
-  .pl-liga-seletor {
-    margin-bottom: 24px;
-  }
-
-  .pl-liga-label {
-    display: block;
-    color: #e8c76a;
-    font-weight: bold;
-    margin-bottom: 10px;
-  }
-
-  .pl-liga-select {
-    width: 100%;
-    max-width: 350px;
-    padding: 12px;
-    background: #172235;
-    color: #f8fafc;
-    border: 1px solid #8f722e;
-    border-radius: 10px;
-    font-size: 15px;
-  }
-
-  .pl-liga-resumo {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 12px;
-    margin: 20px 0;
-  }
-
-  .pl-liga-contagem {
-    color: #94a3b8;
-    font-size: 14px;
-  }
-
-  .pl-liga-meu-cartao {
-    background: linear-gradient(120deg, #1b2535, #302718);
-    border: 1px solid #8f722e;
-    border-radius: 16px;
-    padding: 22px;
-    margin-bottom: 25px;
-  }
-
-  .pl-liga-meu-titulo {
-    color: #e8c76a;
-    margin: 0 0 18px;
-    font-size: 18px;
-  }
-
-  .pl-liga-meus-numeros {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 12px;
-  }
-
-  .pl-liga-numero {
-    background: #0d1523;
-    border: 1px solid #594821;
-    border-radius: 12px;
-    padding: 15px 10px;
-    text-align: center;
-  }
-
-  .pl-liga-numero strong {
-    display: block;
-    color: #f0d477;
-    font-size: clamp(20px, 3vw, 27px);
-    margin-bottom: 8px;
-  }
-
-  .pl-liga-numero span {
-    color: #94a3b8;
-    font-size: 12px;
-  }
-
-  .pl-liga-tabela-container {
-    overflow-x: auto;
-    border: 1px solid #3d3b30;
-    border-radius: 15px;
-    background: #111827;
-  }
-
-  .pl-liga-tabela {
-    width: 100%;
-    border-collapse: collapse;
-    min-width: 445px;
-  }
-
-  .pl-liga-tabela th {
-    background: #1b2535;
-    color: #e8c76a;
-    padding: 17px 13px;
-    font-size: 12px;
-    text-transform: uppercase;
-    letter-spacing: .5px;
-    text-align: center;
-    white-space: nowrap;
-  }
-
-  .pl-liga-tabela th:nth-child(2) {
-    text-align: left;
-  }
-
-  .pl-liga-tabela td {
-    padding: 16px 13px;
-    border-top: 1px solid #29384d;
-    text-align: center;
-    font-size: 14px;
-  }
-
-  .pl-liga-tabela td:nth-child(2) {
-    text-align: left;
-    font-weight: bold;
-    overflow-wrap: anywhere;
-  }
-
-  .pl-liga-tabela tbody tr:hover {
-    background: #ffffff09;
-  }
-
-  .pl-liga-primeiro {
-    background: #d4af3715;
-  }
-
-  .pl-liga-segundo {
-    background: #cbd5e10c;
-  }
-
-  .pl-liga-terceiro {
-    background: #cd7f3210;
-  }
-
-  .pl-liga-eu {
-    outline: 1px solid #d4af37;
-    outline-offset: -1px;
-    background: #d4af3720;
-  }
-
-  .pl-liga-pontos {
-    color: #f0d477;
-    font-size: 17px;
-    font-weight: bold;
-  }
-
-  .pl-liga-eu-etiqueta {
-    display: inline-block;
-    margin-left: 8px;
-    padding: 3px 7px;
-    background: #d4af3720;
-    border: 1px solid #d4af3750;
-    border-radius: 6px;
-    color: #e8c76a;
-    font-size: 10px;
-    white-space: nowrap;
-  }
-
-  .pl-liga-vazio {
-    padding: 24px;
-    color: #94a3b8;
-    text-align: center;
-  }
-
-  @media (max-width: 600px) {
-    .pl-liga-meu-cartao {
-      padding: 15px;
-    }
-
-    .pl-liga-meus-numeros {
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-
-    .pl-liga-tabela {
-      min-width: 510px;
-    }
-
-    .pl-liga-tabela th,
-    .pl-liga-tabela td {
-      padding: 13px 10px;
-    }
-  }
-`
 
 function calcularPrecisao(jogador) {
   const jogos = Number(jogador.jogos_pontuados) || 0
@@ -284,6 +46,94 @@ function calcularMovimentos(anterior, atual) {
     ) movimentos.set(jogador.user_id, antes.posicao - (indice + 1))
   })
   return movimentos
+}
+
+const formatoNumero = new Intl.NumberFormat('pt-PT')
+
+function iniciais(nome) {
+  const partes = String(nome || '').trim().split(/\s+/).filter(Boolean)
+  return partes.length ? (partes.length === 1 ? Array.from(partes[0]).slice(0, 2).join('') : Array.from(partes[0])[0] + Array.from(partes[partes.length - 1])[0]).toLocaleUpperCase('pt-PT') : '—'
+}
+
+function AvatarJogador({ nome }) {
+  return <span className="pl-liga-avatar" aria-hidden="true">{iniciais(nome)}</span>
+}
+
+function diferencaPontos(a, b) {
+  if (!a || !b || a.pontos == null || b.pontos == null) return null
+  const diferenca = Math.abs(Number(a.pontos) - Number(b.pontos))
+  return Number.isFinite(diferenca) ? diferenca : null
+}
+
+function textoDiferenca(pontos) {
+  return pontos === null ? '—' : pontos === 0 ? 'Empate em pontos' : `${formatoNumero.format(pontos)} ${pontos === 1 ? 'pt' : 'pts'}`
+}
+
+function Podio({ jogadores, utilizadorAtual, tipo }) {
+  const primeiros = jogadores.slice(0, 3)
+  // Uma classificação ainda sem pontos não tem um pódio significativo.
+  if (!primeiros.some(jogador => Number(jogador.pontos) > 0)) return null
+  return (
+    <section className="pl-liga-podio" aria-labelledby="pl-liga-podio-titulo">
+      <div className="pl-liga-card-heading">
+        <div>
+          <p className="pl-liga-kicker">Em destaque</p>
+          <h3 id="pl-liga-podio-titulo">{tipo === 'jornada' ? 'Pódio da jornada' : 'Pódio da classificação'}</h3>
+        </div>
+        <span className="pl-liga-icon"><IconePainel nome="liga" /></span>
+      </div>
+      <div className={`pl-liga-podio-grid quantidade-${primeiros.length}`}>
+        {primeiros.map((jogador, indice) => (
+          <div className={`pl-liga-podio-jogador lugar-${indice + 1} ${jogador.user_id === utilizadorAtual ? 'sou-eu' : ''}`} key={jogador.user_id}>
+            <span className="pl-liga-podio-posicao">{indice + 1}.º</span>
+            <AvatarJogador nome={jogador.jogador} />
+            <strong className="pl-liga-podio-nome">{jogador.jogador}</strong>
+            <span className="pl-liga-podio-pontos">{formatoNumero.format(jogador.pontos)} <small>pts</small></span>
+            <span className="pl-liga-podio-exatos">{jogador.resultados_exatos} exatos{jogador.user_id === utilizadorAtual ? ' · Tu' : ''}</span>
+          </div>
+        ))}
+      </div>
+      <p className="pl-liga-podio-nota">Ordem da tabela, incluindo os critérios de desempate existentes.</p>
+    </section>
+  )
+}
+
+function MinhaClassificacao({ jogadores, indice, movimentos, tipo }) {
+  const eu = jogadores[indice]
+  if (!eu) return null
+  const acima = indice > 0 ? jogadores[indice - 1] : null
+  const abaixo = jogadores[indice + 1]
+  const movimento = tipo === 'concluidas' ? movimentos.get(eu.user_id) : null
+  return (
+    <section className="pl-liga-meu-cartao" aria-labelledby="pl-liga-minha-posicao">
+      <div className="pl-liga-card-heading">
+        <div><p className="pl-liga-kicker">O meu desempenho</p><h3 id="pl-liga-minha-posicao" className="pl-liga-meu-titulo">A minha classificação</h3></div>
+        <span className="pl-liga-icon"><IconePainel nome="estatisticas" /></span>
+      </div>
+      <div className="pl-liga-meus-numeros">
+        {[[`${indice + 1}.º`, 'Posição'], [formatoNumero.format(eu.pontos), 'Pontos'], [eu.resultados_exatos, 'Resultados exatos'], [eu.jogos_pontuados, 'Jogos pontuados']].map(([valor, rotulo]) => (
+          <div className="pl-liga-numero" key={rotulo}><strong>{valor}</strong><span>{rotulo}</span></div>
+        ))}
+      </div>
+      {movimento != null && <p className={`pl-liga-mudanca ${movimento > 0 ? 'subiu' : movimento < 0 ? 'desceu' : ''}`}>
+        <IconePainel nome={movimento > 0 ? 'subir' : movimento < 0 ? 'descer' : 'estatisticas'} tamanho={17} />
+        {descreverMovimento(indice + 1 + movimento, indice + 1)}
+      </p>}
+      <div className="pl-liga-distancias" aria-label="Diferenças de pontos para os jogadores próximos">
+        <div className="pl-liga-distancia">
+          <span>{acima ? 'Para o jogador acima' : 'Posição atual'}</span>
+          <strong>{acima ? textoDiferenca(diferencaPontos(acima, eu)) : '1.º lugar'}</strong>
+          <small>{acima ? acima.jogador : jogadores.length > 1 ? 'Na liderança' : 'Único jogador na tabela'}</small>
+        </div>
+        <div className="pl-liga-distancia">
+          <span>Para o jogador abaixo</span>
+          <strong>{abaixo ? textoDiferenca(diferencaPontos(eu, abaixo)) : '—'}</strong>
+          <small>{abaixo ? abaixo.jogador : 'Sem jogador abaixo'}</small>
+        </div>
+      </div>
+      {indice > 0 && <p className="pl-liga-distancia-lider">Distância para o 1.º lugar: <strong>{textoDiferenca(diferencaPontos(jogadores[0], eu))}</strong></p>}
+    </section>
+  )
 }
 
 const acertos = {
@@ -341,8 +191,8 @@ function ResumoJornada({ competicaoId, jornadaId, nome }) {
   }
 
   return (
-    <section className="pl-liga-meu-cartao" aria-labelledby="pl-resumo-jornada">
-      <h3 id="pl-resumo-jornada" className="pl-liga-meu-titulo">O meu resumo da jornada</h3>
+    <section className="pl-liga-meu-cartao pl-liga-resumo-jornada" aria-labelledby="pl-resumo-jornada">
+      <div className="pl-liga-card-heading"><div><p className="pl-liga-kicker">Jornada selecionada</p><h3 id="pl-resumo-jornada" className="pl-liga-meu-titulo">O meu resumo da jornada</h3></div><span className="pl-liga-icon"><IconePainel nome="jornadas" /></span></div>
       {!estado ? <p role="status">A carregar resumo…</p> : estado.erro ? <p role="alert">{estado.erro}</p> : (
         <>
           <p>
@@ -352,11 +202,10 @@ function ResumoJornada({ competicaoId, jornadaId, nome }) {
           <p>{descreverMovimento(estado.posicaoAnterior, estado.posicaoAtual)}</p>
           {estado.jogos.length > 0 && (
             <>
-              <ul>
+              <ul className="pl-liga-resultados-jornada">
                 {estado.jogos.map(jogo => <li key={jogo.id}>
                   <strong>{jogo.casa} {jogo.golosCasa}–{jogo.golosFora} {jogo.fora}</strong>
-                  {' · '}{acertos[jogo.acerto]}
-                  {jogo.pontos != null && ` · ${jogo.pontos} ${jogo.pontos === 1 ? 'ponto' : 'pontos'}`}
+                  <span>{acertos[jogo.acerto]}{jogo.pontos != null && ` · ${jogo.pontos} ${jogo.pontos === 1 ? 'ponto' : 'pontos'}`}</span>
                 </li>)}
               </ul>
               <button type="button" className="pl-liga-filtro" disabled={aPartilhar} onClick={partilhar}>
@@ -496,21 +345,22 @@ function Liga({ competicaoId, jornadaInicial }) {
   const movimentosParaMostrar = !aCarregarAtual && !erroAtual && dados?.anterior
     ? calcularMovimentos(dados.acumuladaAnterior, dados.acumulada) : new Map()
   const minhaPosicaoVisivel = classificacaoVisivel.findIndex(jogador => jogador.user_id === utilizadorAtual)
-  const meusDadosVisiveis = classificacaoVisivel[minhaPosicaoVisivel] || null
-  const lideresJornada = dados?.porJornada || []
   const jogosDaJornada = dados?.jogos.filter(jogo => jogo.jornada_id === jornadaSelecionada) || []
   const jornadaConcluidaParaMostrar = jogosDaJornada.length > 0 &&
     jogosDaJornada.every(jogo => jogo.status === 'finished' && jogo.resultado_valido)
+  const lideresJornada = campeoesDaJornada(dados?.porJornada || [], jornadaConcluidaParaMostrar)
   const estadoLigacao = ligacao.competicaoId === competicaoId ? ligacao.estado : 'a-ligar'
 
   return (
 
-    <div className="pl-liga pl-secao">
-      <style>{estilos}</style>
+    <div className="pl-liga">
+      <header className="pl-liga-header">
+        <div><p className="pl-liga-kicker">A tua competição</p><h2 className="pl-liga-titulo">Classificação</h2><p className="pl-liga-intro">Acompanha a corrida pelo primeiro lugar.</p></div>
+        <button type="button" className="pl-liga-atualizar" disabled={aCarregarAtual || !competicaoId}
+          onClick={() => setRecarregar(valor => valor + 1)}><IconePainel nome="atualizar" tamanho={18} /><span>Atualizar</span></button>
+      </header>
 
-      <h2 className="pl-liga-titulo">Classificação</h2>
-
-      <div className="pl-liga-filtros">
+      <div className="pl-liga-filtros" role="group" aria-label="Tipo de classificação">
         <button
           type="button"
           className={
@@ -519,7 +369,7 @@ function Liga({ competicaoId, jornadaInicial }) {
           aria-pressed={tipoClassificacao === 'geral'}
           onClick={() => setTipoClassificacao('geral')}
         >
-          🏆 Geral
+          Geral
         </button>
 
         <button
@@ -528,7 +378,7 @@ function Liga({ competicaoId, jornadaInicial }) {
           aria-pressed={tipoClassificacao === 'concluidas'}
           onClick={() => setTipoClassificacao('concluidas')}
         >
-          ↕ Após jornadas concluídas
+          Jornadas concluídas
         </button>
 
         <button
@@ -539,21 +389,16 @@ function Liga({ competicaoId, jornadaInicial }) {
           aria-pressed={tipoClassificacao === 'jornada'}
           onClick={() => setTipoClassificacao('jornada')}
         >
-          📅 Por jornada
+          Por jornada
         </button>
       </div>
 
       <div className="pl-liga-resumo">
-        <span className="pl-liga-contagem" role="status">
-          {estadoLigacao === 'SUBSCRIBED'
-            ? 'Atualização em direto'
-            : 'Atualização a cada minuto'}
+        <span className={`pl-liga-contagem pl-liga-ligacao ${estadoLigacao === 'SUBSCRIBED' ? 'direto' : ''}`} role="status">
+          <span aria-hidden="true" />
+          {estadoLigacao === 'SUBSCRIBED' ? 'Atualização em direto' : 'Atualização a cada minuto'}
         </span>
-        <button type="button" className="pl-liga-filtro"
-          disabled={aCarregarAtual || !competicaoId}
-          onClick={() => setRecarregar(valor => valor + 1)}>
-          Atualizar
-        </button>
+        {!aCarregarAtual && !erroAtual && <span className="pl-liga-contagem"><IconePainel nome="participantes" tamanho={16} /> {classificacaoVisivel.length} {classificacaoVisivel.length === 1 ? 'jogador' : 'jogadores'}</span>}
       </div>
 
       {tipoClassificacao === 'geral' && (
@@ -579,7 +424,7 @@ function Liga({ competicaoId, jornadaInicial }) {
             htmlFor="selecionar-jornada"
             className="pl-liga-label"
           >
-            📅 Escolher jornada
+            Escolher jornada
           </label>
 
           <select
@@ -606,25 +451,20 @@ function Liga({ competicaoId, jornadaInicial }) {
       )}
 
       {aCarregarAtual && (
-        <p style={{ color: '#94a3b8' }}>
-          A carregar classificação...
-        </p>
+        <p className="pl-liga-vazio" role="status">A carregar classificação…</p>
       )}
 
       {erroAtual && (
-        <p style={{ color: '#f87171' }}>
-          Erro: {erroAtual}
-        </p>
+        <p className="pl-liga-vazio pl-liga-erro" role="alert">Erro: {erroAtual}</p>
       )}
 
       {!aCarregarAtual &&
         !erroAtual &&
         (tipoClassificacao !== 'jornada' || jornadaSelecionada) && (
           <>
-            <div className="pl-liga-resumo">
-              <span className="pl-liga-contagem">
-                👥 Jogadores inscritos: {classificacaoVisivel.length}
-              </span>
+            <div className="pl-liga-destaques">
+              <Podio jogadores={classificacaoVisivel} utilizadorAtual={utilizadorAtual} tipo={tipoClassificacao} />
+              <MinhaClassificacao jogadores={classificacaoVisivel} indice={minhaPosicaoVisivel} movimentos={movimentosParaMostrar} tipo={tipoClassificacao} />
             </div>
 
             {tipoClassificacao === 'jornada' && (
@@ -633,79 +473,17 @@ function Liga({ competicaoId, jornadaInicial }) {
                 nome={jornada?.nome || (jornada?.numero ? `Jornada ${jornada.numero}` : 'Resumo da jornada')} />
             )}
 
-            {meusDadosVisiveis && (
-              <section className="pl-liga-meu-cartao">
-                <h3 className="pl-liga-meu-titulo">
-                  👤 A minha classificação
-                </h3>
-
-                <div className="pl-liga-meus-numeros">
-                  <div className="pl-liga-numero">
-                    <strong>{minhaPosicaoVisivel + 1}.º</strong>
-                    <span>Posição</span>
+            {tipoClassificacao === 'jornada' && lideresJornada.length > 0 && (
+                <section className="pl-liga-meu-cartao pl-liga-campeoes">
+                  <div className="pl-liga-card-heading">
+                    <div><p className="pl-liga-kicker">Destaque da jornada</p><h3 className="pl-liga-meu-titulo">{jornadaConcluidaParaMostrar ? lideresJornada.length > 1 ? 'Campeões da jornada' : 'Campeão da jornada' : lideresJornada.length > 1 ? 'Líderes provisórios' : 'Líder provisório'}</h3></div>
+                    <span className="pl-liga-icon"><IconePainel nome="liga" /></span>
                   </div>
-
-                  <div className="pl-liga-numero">
-                    <strong>{meusDadosVisiveis.pontos}</strong>
-                    <span>Pontos</span>
-                  </div>
-
-                  <div className="pl-liga-numero">
-                    <strong>{meusDadosVisiveis.resultados_exatos}</strong>
-                    <span>Resultados exatos</span>
-                  </div>
-
-                  <div className="pl-liga-numero">
-                    <strong>{meusDadosVisiveis.jogos_pontuados}</strong>
-                    <span>Jogos pontuados</span>
-                  </div>
-                </div>
-              </section>
-            )}
-{tipoClassificacao === 'jornada' &&
-  lideresJornada.length > 0 &&
-  Number(lideresJornada[0].pontos) > 0 && (
-    <div className="pl-liga-meu-cartao">
-      <h3 className="pl-liga-meu-titulo">
-        {jornadaConcluidaParaMostrar
-  ? '🏆 Campeão da jornada'
-  : '🥇 Líderes provisórios'}
-      </h3>
-
-      {lideresJornada
-        .filter(
-          jogador =>
-            Number(jogador.pontos) ===
-            Number(lideresJornada[0].pontos)
-        )
-        .map(jogador => (
-          <div
-            key={jogador.user_id}
-            style={{
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: '12px',
-              padding: '12px 0',
-              borderBottom: '1px solid #594821',
-            }}
-          >
-            <strong style={{ fontSize: '18px' }}>
-              🥇 {jogador.jogador}
-            </strong>
-
-            <strong
-              style={{
-                color: '#f0d477',
-                fontSize: '22px',
-              }}
-            >
-              {jogador.pontos} pts
-            </strong>
-          </div>
-        ))}
-    </div>
-  )}
+                  {lideresJornada.map(jogador => (
+                    <div className="pl-liga-campeao" key={jogador.user_id}><AvatarJogador nome={jogador.jogador} /><strong>{jogador.jogador}</strong><span>{jogador.pontos} pts</span></div>
+                  ))}
+                </section>
+              )}
             {classificacaoVisivel.length === 0 ? (
               <div className="pl-liga-vazio">
                 {tipoClassificacao === 'concluidas' && !dados?.ultima
@@ -713,16 +491,18 @@ function Liga({ competicaoId, jornadaInicial }) {
                   : 'Ainda não existem jogadores nesta classificação.'}
               </div>
             ) : (
-              <div className="pl-liga-tabela-container">
-                <table className="pl-liga-tabela">
+              <section className="pl-liga-tabela-container" aria-labelledby="pl-liga-tabela-titulo">
+                <div className="pl-liga-tabela-heading"><h3 id="pl-liga-tabela-titulo">Tabela classificativa</h3><span>{classificacaoVisivel.length} {classificacaoVisivel.length === 1 ? 'jogador' : 'jogadores'}</span></div>
+                <div className="pl-liga-tabela-scroll">
+                <table className="pl-liga-tabela" aria-labelledby="pl-liga-tabela-titulo">
                   <thead>
                     <tr>
-                      <th>Pos.</th>
-                      <th>Jogador</th>
-                      <th className="pl-liga-coluna-extra">Jogos</th>
-                      <th>Pontos</th>
-                      <th>Exatos</th>
-                      <th className="pl-liga-coluna-extra">Precisão</th>
+                      <th scope="col">Pos.</th>
+                      <th scope="col">Jogador</th>
+                      <th scope="col" className="pl-liga-coluna-extra">Jogos</th>
+                      <th scope="col">Pts</th>
+                      <th scope="col">Exatos</th>
+                      <th scope="col" className="pl-liga-coluna-extra">Precisão</th>
                     </tr>
                   </thead>
 
@@ -763,13 +543,13 @@ function Liga({ competicaoId, jornadaInicial }) {
                           </td>
 
                           <td>
-                            {jogador.jogador}
-                            {souEu && (
-                              <span className="pl-liga-eu-etiqueta">
-                                TU
-                              </span>
-                            )}
-                            <small className="pl-liga-detalhe-movel">{jogador.jogos_pontuados} jogos · {calcularPrecisao(jogador)} precisão</small>
+                            <div className="pl-liga-jogador">
+                              <AvatarJogador nome={jogador.jogador} />
+                              <div className="pl-liga-jogador-info">
+                                <span className="pl-liga-jogador-nome">{jogador.jogador}</span>{souEu && <span className="pl-liga-eu-etiqueta">Tu</span>}
+                                <small className="pl-liga-detalhe-movel">{jogador.jogos_pontuados} jogos · {calcularPrecisao(jogador)} precisão</small>
+                              </div>
+                            </div>
                           </td>
 
                           <td className="pl-liga-coluna-extra">{jogador.jogos_pontuados}</td>
@@ -786,7 +566,8 @@ function Liga({ competicaoId, jornadaInicial }) {
                     })}
                   </tbody>
                 </table>
-              </div>
+                </div>
+              </section>
             )}
           </>
         )}
