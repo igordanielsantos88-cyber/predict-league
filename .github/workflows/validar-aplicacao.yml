@@ -76,3 +76,39 @@ jobs:
           path: test-results/browser/
           if-no-files-found: ignore
           retention-days: 7
+
+  seguranca_sql:
+    name: Segurança SQL (PostgreSQL descartável)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: local-ficticio-ci
+          POSTGRES_DB: predict_test
+        options: >-
+          --health-cmd "pg_isready -U postgres -d predict_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - name: Obter código
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd
+        with:
+          persist-credentials: false
+      - name: Aplicar migrações e testar regras de prognósticos com dados fictícios
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          {
+            cat tests/sql/fixture_seguranca.sql
+            printf '\nBEGIN;\n'
+            cat supabase/migrations/20261128174844_reforcar_prognosticos_e_permissoes.sql
+            printf '\nCOMMIT;\nBEGIN;\n'
+            cat supabase/migrations/20261128174911_indices_chaves_estrangeiras.sql
+            printf '\nCOMMIT;\n'
+            cat tests/sql/prognosticos_seguranca.sql
+          } | docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d predict_test

@@ -17,7 +17,7 @@ Os testes do frontend **não demonstram a segurança do Supabase real**. A simul
 2. Rever políticas RLS efetivamente aplicadas, privilégios e funções de escrita/leitura, especialmente em profiles, competition_members, predictions, prediction_scores, matches, notificações e chat.
 3. Numa base de dados separada, testar acesso com utilizador anónimo, pendente, participante de outra competição e administrador; verificar que tentativas de alteração fora do prazo ou consulta antecipada de palpites são recusadas no servidor.
 4. Testar no iPhone físico e computador: navegação, teclado, safe area, scroll, sessão, PWA e notificações; testar edição/fecho de jornadas e aprovações numa base de dados de teste.
-5. Apenas depois de aprovação do responsável, publicar o PR de renovação. Não há migrações nesta fase.
+5. Apenas depois de aprovação do responsável, publicar o PR de renovação. As duas migrações de segurança e índices de 28/11/2026 já estão aplicadas no Supabase e registadas nesta branch; não voltar a executá-las manualmente.
 
 ## Inspeção SQL só de leitura
 
@@ -43,3 +43,14 @@ order by routine_name, grantee;
 ```
 
 A presença de RLS não basta: verificar predicados e testes negativos. Não partilhar chaves de serviço, JWTs ou dados pessoais.
+
+## Validação SQL e estado das migrações — 28/11/2026
+
+- Projeto verificado: `lipnsydupzsjdgwhpmgl` (Predict).
+- As migrações `20261128174844_reforcar_prognosticos_e_permissoes.sql` e `20261128174911_indices_chaves_estrangeiras.sql` foram copiadas do registo efetivo `supabase_migrations.schema_migrations`, sem reaplicação. As contagens de prognósticos, jogos, perfis e inscrições mantiveram-se em 454, 51, 11 e 12 na verificação imediatamente após as correções.
+- Foi executada uma transação exclusivamente de leitura com simulação de `anon`, membro aprovado existente, identidade sem perfil e administrador existente. Passaram os testes de RLS, acesso à própria competição, ocultação de previsões futuras, acesso a jogos terminados, recusa de classificação/chat de competição alheia e diagnóstico reservado à administração. Não foram utilizados tokens reais nem divulgadas identidades.
+- O job `seguranca_sql` utiliza PostgreSQL 17 descartável e uma fixture mínima para aplicar as duas migrações e testar os corpos efetivos das funções de prognósticos. Testa gravação/upsert, prazos, jogos cancelados, identidade, outra competição, conta pendente, visibilidade e exceção de transferência interna. Não equivale a uma cópia integral do Supabase, nem valida Auth, Edge Functions, Realtime ou outras funções com stubs.
+- Ainda existem 31 migrações anteriores no repositório sem correspondência no histórico remoto. Não executar `db push` nem marcar versões antigas como aplicadas sem reconciliar o esquema e confirmar dependências, efeitos e backups.
+- O Hall da Fama partilha intencionalmente o histórico do grupo existente. O isolamento multi-tenant completo é trabalho posterior; não restringir políticas de épocas indiscriminadamente.
+- A proteção de palavras-passe comprometidas continua por ativar, sujeita à disponibilidade do plano. A extensão pg_net e os avisos de funções SECURITY DEFINER com autorização interna requerem revisão específica, não revogação em massa.
+- Mantém-se a necessidade de validar num iPhone físico e ambiente Supabase isolado para todos os fluxos administrativos e notificações antes de publicar.
