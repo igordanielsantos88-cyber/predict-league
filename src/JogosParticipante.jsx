@@ -2,20 +2,13 @@ import EmblemaEquipa from './EmblemaEquipa'
 import PalpiteDaLiga from './PalpiteDaLiga'
 import IconePainel from './IconePainel'
 import './jogosParticipante.css'
+import { instanteJogo, prognosticoAberto, prognosticosRevelados, lerPrognostico } from './regrasCompeticao'
 
 import { Fragment, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import { adicionarJogoAoCalendario } from './calendarioJogo'
 import { atualizarRascunho, lerRascunho, removerRascunhoEnviado } from './rascunhosPrognosticos'
 
-
-function lerPrognostico(jogo, palpite) {
-  if (palpite?.casa == null || palpite.fora == null || palpite.casa === '' || palpite.fora === '') return null
-  const casa = Number(palpite.casa)
-  const fora = Number(palpite.fora)
-  if (!Number.isInteger(casa) || !Number.isInteger(fora) || casa < 0 || fora < 0) return null
-  return { match_id: jogo.id, home_goals: casa, away_goals: fora }
-}
 
 function temRascunho(palpite, guardado) {
   return (palpite?.casa ?? '') !== (guardado?.casa ?? '') ||
@@ -60,7 +53,7 @@ function LinhaJogo({ jogo, aberto, alternar, golosCasa, golosFora, estado, class
       <span className="pl-jogo-linha-marcador">
         {temResultado ? (
           <><span className="pl-jogo-etiqueta-sr">Resultado oficial: </span><strong>{golosCasa} – {golosFora}</strong><small>Final</small></>
-        ) : <><time dateTime={jogo.kickoff}>{horaDoJogo.format(new Date(jogo.kickoff))}</time><small>{jogo.is_bonus ? 'Bónus ×2' : 'Jogo'}</small></>}
+        ) : <><time dateTime={jogo.kickoff}>{instanteJogo(jogo) === null ? '—' : horaDoJogo.format(new Date(jogo.kickoff))}</time><small>{jogo.is_bonus ? 'Bónus ×2' : 'Jogo'}</small></>}
       </span>
       <span className="pl-jogo-linha-info">
         <span className={`pl-jogo-linha-estado ${classeEstado}`}>{estado}</span>
@@ -74,7 +67,7 @@ function LinhaJogo({ jogo, aberto, alternar, golosCasa, golosFora, estado, class
 
 function CampoGolos({ nome, lado, valor, desativado, alterar }) {
   const numero = valor === '' ? null : Number(valor)
-  const valido = numero != null && Number.isInteger(numero) && numero >= 0
+  const valido = numero != null && Number.isSafeInteger(numero) && numero >= 0
   return (
     <div className="pl-jogo-campo">
       <span>{lado}</span>
@@ -87,7 +80,7 @@ function CampoGolos({ nome, lado, valor, desativado, alterar }) {
           aria-label={`Golos de ${nome}`} placeholder="–" value={valor} disabled={desativado}
           onChange={e => alterar(e.target.value)} />
         <button type="button" className="pl-jogo-ajustar" aria-label={`Acrescentar um golo a ${nome}`}
-          disabled={desativado || (valor !== '' && !valido)} onClick={() => alterar(String(valido ? numero + 1 : 1))}>
+          disabled={desativado || (valor !== '' && !valido) || numero >= Number.MAX_SAFE_INTEGER} onClick={() => alterar(String(valido ? numero + 1 : 1))}>
           <IconePainel nome="mais-golo" tamanho={19} />
         </button>
       </div>
@@ -136,21 +129,29 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
 
   useEffect(() => {
     let ativo = true
+    let emCurso = false
+    const controller = new AbortController()
 
     async function atualizarPontos() {
+      if (document.visibilityState === 'hidden' || emCurso) return
       setAgora(Date.now())
-      const { data, error } = await supabase.rpc('obter_meus_pontos')
-
-      if (ativo && !error) {
-        setHistorico(data || [])
-      }
+      emCurso = true
+      try {
+        const { data, error } = await supabase.rpc('obter_meus_pontos').abortSignal(controller.signal)
+        if (ativo && !error) setHistorico(data || [])
+      } catch { /* Mantém o último histórico disponível. */ }
+      finally { emCurso = false }
     }
 
     const intervalo = setInterval(atualizarPontos, 30000)
-
+    window.addEventListener('focus', atualizarPontos)
+    document.addEventListener('visibilitychange', atualizarPontos)
     return () => {
       ativo = false
+      controller.abort()
       clearInterval(intervalo)
+      window.removeEventListener('focus', atualizarPontos)
+      document.removeEventListener('visibilitychange', atualizarPontos)
     }
   }, [])
 
@@ -306,6 +307,12 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
         return
       }
 
+      const agora = Date.now()
+      const porId = new Map(jogos.map(jogo => [jogo.id, jogo]))
+      if (dados.some(dado => !prognosticoAberto(porId.get(dado.match_id), agora))) {
+        setEstadoGravacao({ alvo, erro: true, texto: 'Um ou mais jogos já não estão disponíveis para prognosticar. Atualiza os jogos.' })
+        return
+      }
       const { error } = await supabase
         .from('predictions')
         .upsert(dados.map(dado => ({ ...dado, user_id: user.id })), { onConflict: 'match_id,user_id' })
@@ -345,8 +352,8 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
       return
     }
 
-    if (new Date(jogo.kickoff).getTime() <= Date.now()) {
-      setEstadoGravacao({ alvo, erro: true, texto: 'O prazo para este jogo já terminou.' })
+    if (!prognosticoAberto(jogo)) {
+      setEstadoGravacao({ alvo, erro: true, texto: 'Este jogo já não está disponível para prognosticar.' })
       return
     }
 
@@ -357,7 +364,7 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
     if (aGuardar !== null) return
     const momento = Date.now()
     const dados = jogosDoGrupo
-      .filter(jogo => new Date(jogo.kickoff).getTime() > momento)
+      .filter(jogo => prognosticoAberto(jogo, momento))
       .map(jogo => lerPrognostico(jogo, palpites[jogo.id]))
       .filter(Boolean)
 
@@ -375,8 +382,8 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
       return
     }
 
-    if (new Date(jogo.kickoff).getTime() > Date.now()) {
-      alert('Os prognósticos só ficam visíveis após o início do jogo.')
+    if (!prognosticosRevelados(jogo)) {
+      alert('Os prognósticos só ficam visíveis após o início de um jogo disponível.')
       return
     }
 
@@ -411,8 +418,7 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
   const rascunhos = new Set()
   let jogosAbertos = 0
   for (const jogo of jogos) {
-    if (jogo.status !== 'scheduled' || new Date(jogo.kickoff).getTime() <= agora ||
-      !idsJornadas.has(jogo.jornada_id)) continue
+    if (!prognosticoAberto(jogo, agora) || !idsJornadas.has(jogo.jornada_id)) continue
     jogosAbertos += 1
     const guardado = prognosticosGuardados[jogo.id]
     if (!guardado) porPrognosticar.add(jogo.id)
@@ -423,7 +429,7 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
 
   const jogosFiltrados = jogos.filter(jogo => {
     if (filtroJogos === 'por-jogar') {
-      return new Date(jogo.kickoff).getTime() > agora
+      return prognosticoAberto(jogo, agora)
     }
 
     if (filtroJogos === 'por-prognosticar') {
@@ -540,7 +546,7 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
 
             <div className="pl-jornada-conteudo">
               <div className="pl-jornada-acoes">
-                {jornada.jogos.some(j => new Date(j.kickoff).getTime() > agora) && <button
+                {jornada.jogos.some(j => prognosticoAberto(j, agora)) && <button
                   type="button"
                   className="pl-jogo-botao"
                   onClick={() => guardarTodosPalpites(`grupo:${jornada.id}`, jornada.jogos)}
@@ -554,11 +560,13 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
                 {estadoGravacao?.alvo === `grupo:${jornada.id}` && <EstadoGravacao estado={estadoGravacao} />}
               </div>
               {jornada.jogos.map((jogo, indice) => {
-                const dia = diaDoJogo.format(new Date(jogo.kickoff))
+                const instante = instanteJogo(jogo)
+                const dia = instante === null ? 'Horário por confirmar' : diaDoJogo.format(instante)
                 const anterior = jornada.jogos[indice - 1]
-                const novoDia = !anterior || diaDoJogo.format(new Date(anterior.kickoff)) !== dia
-                const tempoRestante = new Date(jogo.kickoff).getTime() - agora
-                const comecou = tempoRestante <= 0
+                const instanteAnterior = instanteJogo(anterior)
+                const novoDia = !anterior || (instanteAnterior === null ? 'Horário por confirmar' : diaDoJogo.format(instanteAnterior)) !== dia
+                const tempoRestante = instante === null ? null : instante - agora
+                const revelar = prognosticosRevelados(jogo, agora)
 
                 const resultado = historico.find(
                   item => item.match_id === jogo.id
@@ -571,12 +579,12 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
                 const temMarcador = jogo.status === 'finished' && jogo.home_score != null && jogo.away_score != null
                 const golosCasa = temMarcador ? jogo.home_score : resultado?.home_score
                 const golosFora = temMarcador ? jogo.away_score : resultado?.away_score
-                const podePrognosticar = jogo.status === 'scheduled' && tempoRestante > 0
+                const podePrognosticar = prognosticoAberto(jogo, agora)
 
                 const aberto = detalheAberto === jogo.id
                 const estado = podePrognosticar
                   ? rascunho ? 'Rascunho' : guardado ? 'Guardado' : 'Em falta'
-                  : !guardado ? 'Sem palpite' : resultado?.points != null
+                  : jogo.status === 'postponed' ? 'Adiado' : ['cancelled', 'canceled'].includes(jogo.status) ? 'Cancelado' : instante === null ? 'Sem horário' : !guardado ? 'Sem palpite' : resultado?.points != null
                     ? `+${resultado.points} pts`
                     : 'Encerrado'
                 const classeEstado = podePrognosticar
@@ -592,7 +600,7 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
                   >
                     <div className="pl-jogo-topo">
                       <time className="pl-jogo-data" dateTime={jogo.kickoff}>
-                        {new Date(jogo.kickoff).toLocaleString('pt-PT', {
+                        {instante === null ? 'Horário por confirmar' : new Date(instante).toLocaleString('pt-PT', {
                           dateStyle: 'short', timeStyle: 'short', timeZone: 'Europe/Lisbon',
                         })}
                       </time>
@@ -651,7 +659,7 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
 
                     <div className="pl-jogo-divisor" />
 
-                    {!comecou ? (
+                    {podePrognosticar ? (
                       <div>
                         <p className="pl-jogo-palpite-titulo">O teu prognóstico</p>
                         <div className="pl-jogo-inputs">
@@ -687,7 +695,7 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
                           <EstadoGravacao estado={gravacaoDoJogo} />
                         </div>
                       </div>
-                    ) : (
+                    ) : revelar ? (
                       <div>
                         <p className="pl-jogo-encerrado">
                           <IconePainel nome="cadeado" tamanho={17} /> Prognósticos encerrados — o jogo já começou.
@@ -733,6 +741,8 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
                             </div>
                           )}
                       </div>
+                    ) : (
+                      <p className="pl-jogo-encerrado"><IconePainel nome="cadeado" tamanho={17} /> {jogo.status === 'postponed' ? 'Jogo adiado. Aguarda a nova data.' : ['cancelled', 'canceled'].includes(jogo.status) ? 'Jogo cancelado.' : instante === null ? 'Horário por confirmar.' : 'Prognósticos indisponíveis.'}</p>
                     )}
                   </div>
                 ) : <div id={`detalhe-${jogo.id}`} hidden />

@@ -1,3 +1,5 @@
+import { prognosticoAberto } from './regrasCompeticao.js'
+
 function chave(conta, jogo) {
   return `predict-league:rascunho:v1:${conta}:${jogo}`
 }
@@ -15,7 +17,7 @@ export function lerRascunho(conta, jogo, guardado) {
 
     const { base, golos } = JSON.parse(entrada)
     const comparacao = JSON.stringify(valores(guardado))
-    if (jogo.status === 'scheduled' && Date.parse(jogo.kickoff) > Date.now() &&
+    if (prognosticoAberto(jogo) &&
       base === comparacao && Array.isArray(golos) && golos.length === 2 &&
       golos.every(valor => typeof valor === 'string' && valor.length <= 32) &&
       JSON.stringify(golos) !== base) {

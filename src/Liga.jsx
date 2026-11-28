@@ -5,6 +5,7 @@ import { supabase } from './supabase'
 import { criarImagemResumoJornada, descarregarImagem } from './imagemResumoJornada'
 import IconePainel from './IconePainel'
 import './liga.css'
+import { campeoesDaJornada } from './regrasCompeticao'
 
 
 
@@ -344,10 +345,10 @@ function Liga({ competicaoId, jornadaInicial }) {
   const movimentosParaMostrar = !aCarregarAtual && !erroAtual && dados?.anterior
     ? calcularMovimentos(dados.acumuladaAnterior, dados.acumulada) : new Map()
   const minhaPosicaoVisivel = classificacaoVisivel.findIndex(jogador => jogador.user_id === utilizadorAtual)
-  const lideresJornada = dados?.porJornada || []
   const jogosDaJornada = dados?.jogos.filter(jogo => jogo.jornada_id === jornadaSelecionada) || []
   const jornadaConcluidaParaMostrar = jogosDaJornada.length > 0 &&
     jogosDaJornada.every(jogo => jogo.status === 'finished' && jogo.resultado_valido)
+  const lideresJornada = campeoesDaJornada(dados?.porJornada || [], jornadaConcluidaParaMostrar)
   const estadoLigacao = ligacao.competicaoId === competicaoId ? ligacao.estado : 'a-ligar'
 
   return (
@@ -472,14 +473,13 @@ function Liga({ competicaoId, jornadaInicial }) {
                 nome={jornada?.nome || (jornada?.numero ? `Jornada ${jornada.numero}` : 'Resumo da jornada')} />
             )}
 
-            {tipoClassificacao === 'jornada' && lideresJornada.length > 0 &&
-              Number(lideresJornada[0].pontos) > 0 && (
+            {tipoClassificacao === 'jornada' && lideresJornada.length > 0 && (
                 <section className="pl-liga-meu-cartao pl-liga-campeoes">
                   <div className="pl-liga-card-heading">
-                    <div><p className="pl-liga-kicker">Destaque da jornada</p><h3 className="pl-liga-meu-titulo">{jornadaConcluidaParaMostrar ? 'Campeão da jornada' : 'Líderes provisórios'}</h3></div>
+                    <div><p className="pl-liga-kicker">Destaque da jornada</p><h3 className="pl-liga-meu-titulo">{jornadaConcluidaParaMostrar ? lideresJornada.length > 1 ? 'Campeões da jornada' : 'Campeão da jornada' : lideresJornada.length > 1 ? 'Líderes provisórios' : 'Líder provisório'}</h3></div>
                     <span className="pl-liga-icon"><IconePainel nome="liga" /></span>
                   </div>
-                  {lideresJornada.filter(jogador => Number(jogador.pontos) === Number(lideresJornada[0].pontos)).map(jogador => (
+                  {lideresJornada.map(jogador => (
                     <div className="pl-liga-campeao" key={jogador.user_id}><AvatarJogador nome={jogador.jogador} /><strong>{jogador.jogador}</strong><span>{jogador.pontos} pts</span></div>
                   ))}
                 </section>
