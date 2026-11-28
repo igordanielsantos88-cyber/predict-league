@@ -121,7 +121,7 @@ jobs:
           {
             cat tests/sql/fixture_perfis.sql
             printf '\nBEGIN;\n'
-            cat supabase/pending/perfis_completos.sql
+            cat supabase/migrations/20261128181736_perfis_completos_jogadores.sql
             printf '\nCOMMIT;\n'
             cat tests/sql/perfis_completos.sql
           } | docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d predict_profiles_test
