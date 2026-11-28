@@ -119,7 +119,7 @@ function Dashboard({ pedidoNotificacoes = 0, atualizarSino, naoLidasTotal, desti
     conquistas: <Conquistas competicaoId={competicaoId} />,
     notificacoes: <Notificacoes atualizarSino={atualizarSino} naoLidasTotal={naoLidasTotal} />,
     'hall-da-fama': <HallDaFama competicaoId={competicaoId} />,
-    chat: <Chat />,
+    chat: <Chat key={competicaoId} competicaoId={competicaoId} />,
      }
   const idSecaoAtual = ['prognosticos-pendentes', 'proximo-jogo'].includes(pagina) ? 'prognosticos' : pagina === 'jornadas-por-fechar' ? 'jornadas' : pagina
   const secaoAtual = secoes.find(s => s.id === idSecaoAtual)

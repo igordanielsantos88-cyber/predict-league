@@ -4,7 +4,7 @@ import { supabase } from './supabase'
 import IconePainel from './IconePainel'
 import './chat.css'
 
-const COMPETICAO_ID = '549b62f6-1f54-48db-b002-adb0e4754642'
+
 
 
 const diaChat = new Intl.DateTimeFormat('pt-PT', { day:'numeric', month:'long', year:'numeric', timeZone:'Europe/Lisbon' })
@@ -13,7 +13,7 @@ function dataValida(valor) { const data = new Date(valor); return valor && Numbe
 function diaMensagem(valor) { const data = dataValida(valor); return data ? diaChat.format(data) : '' }
 function iniciaisChat(nome) { return String(nome || 'Participante').trim().split(/\s+/).slice(0,2).map(p => Array.from(p)[0] || '').join('').toLocaleUpperCase('pt-PT') || 'P' }
 
-function Chat() {
+function Chat({ competicaoId }) {
   const [tipoChat, setTipoChat] = useState('geral')
   const [jogos, setJogos] = useState([])
   const [jogoSelecionado, setJogoSelecionado] = useState('')
@@ -51,7 +51,7 @@ function Chat() {
   }, [])
 
   useEffect(() => {
-    if (tipoChat !== 'jogos') return
+    if (!competicaoId || tipoChat !== 'jogos') return
 
     let ativo = true
 
@@ -59,7 +59,7 @@ function Chat() {
       const { data: epoca, error: erroEpoca } = await supabase
         .from('seasons')
         .select('id')
-        .eq('competition_id', COMPETICAO_ID)
+        .eq('competition_id', competicaoId)
         .eq('status', 'active')
         .maybeSingle()
 
@@ -79,7 +79,7 @@ function Chat() {
       const { data, error } = await supabase
         .from('matches')
         .select('id, home_team, away_team, kickoff')
-        .eq('competition_id', COMPETICAO_ID)
+        .eq('competition_id', competicaoId)
         .eq('season_id', epoca.id)
         .order('kickoff', { ascending: true })
 
@@ -98,57 +98,55 @@ function Chat() {
     return () => {
       ativo = false
     }
-  }, [tipoChat])
+  }, [tipoChat, competicaoId])
 
   useEffect(() => {
-    if (tipoChat === 'jogos' && !matchId) {
+    if (!competicaoId || (tipoChat === 'jogos' && !matchId)) {
       setMensagens([])
       setACarregar(false)
       return
     }
 
     let ativo = true
+    let emCurso = false
+    const controller = new AbortController()
 
     async function carregar(silencioso = false) {
-      if (!silencioso) {
-        setACarregar(true)
-      }
-
-      const { data, error } = await supabase.rpc(
-        'obter_mensagens_chat',
-        {
-          p_competition_id: COMPETICAO_ID,
-          p_match_id: matchId
+      if (emCurso || (silencioso && document.visibilityState === 'hidden')) return
+      emCurso = true
+      if (!silencioso) setACarregar(true)
+      try {
+        const { data, error } = await supabase.rpc('obter_mensagens_chat', {
+          p_competition_id: competicaoId, p_match_id: matchId,
+        }).abortSignal(controller.signal)
+        if (!ativo) return
+        if (error) setErro(error.message)
+        else {
+          setErro('')
+          setMensagens(data || [])
         }
-      )
-
-      if (!ativo) return
-
-      if (error) {
-        setErro(error.message)
-      } else {
-        setErro('')
-        setMensagens(data || [])
-      }
-
-      if (!silencioso) {
-        setACarregar(false)
+      } catch {
+        if (ativo) setErro('Não foi possível atualizar a conversa.')
+      } finally {
+        emCurso = false
+        if (ativo) setACarregar(false)
       }
     }
 
     setMensagens([])
-    carregar()
-
-    const intervalo = setInterval(
-      () => carregar(true),
-      10000
-    )
-
+    void carregar()
+    const atualizar = () => { void carregar(true) }
+    const intervalo = setInterval(atualizar, 10000)
+    window.addEventListener('focus', atualizar)
+    document.addEventListener('visibilitychange', atualizar)
     return () => {
       ativo = false
+      controller.abort()
       clearInterval(intervalo)
+      window.removeEventListener('focus', atualizar)
+      document.removeEventListener('visibilitychange', atualizar)
     }
-  }, [tipoChat, matchId])
+  }, [tipoChat, matchId, competicaoId])
 
   useEffect(() => {
     const elemento = conversaRef.current
@@ -173,7 +171,7 @@ function Chat() {
 
     const texto = mensagem.trim()
 
-    if (!texto || aEnviar) return
+    if (!competicaoId || !texto || aEnviar) return
     if (tipoChat === 'jogos' && !matchId) return
 
     if (texto.length > 1000) {
@@ -188,7 +186,7 @@ function Chat() {
       const { error } = await supabase.rpc(
         'enviar_mensagem_chat',
         {
-          p_competition_id: COMPETICAO_ID,
+          p_competition_id: competicaoId,
           p_mensagem: texto,
           p_match_id: matchId
         }
@@ -205,7 +203,7 @@ function Chat() {
         await supabase.rpc(
           'obter_mensagens_chat',
           {
-            p_competition_id: COMPETICAO_ID,
+            p_competition_id: competicaoId,
             p_match_id: matchId
           }
         )

@@ -39,6 +39,7 @@ function PainelParticipante({ pedidoNotificacoes = 0, atualizarSino, naoLidasTot
   }, [pedidoNotificacoes])
   const [competicaoId, setCompeticaoId] = useState(null)
   const [aCarregarCompeticao, setACarregarCompeticao] = useState(true)
+  const [erroCompeticao, setErroCompeticao] = useState('')
   const [alvoDoPainel, setAlvoDoPainel] = useState(null)
   const [resumo, setResumo] = useState({ posicao: null, pontos: null, proximos: [], porFazer: null })
   const [aCarregarResumo, setACarregarResumo] = useState(true)
@@ -58,11 +59,11 @@ useEffect(() => {
     if (!ativo) return
 
     if (error) {
-      console.error('Erro ao carregar competição:', error.message)
+      setErroCompeticao('Não foi possível carregar a competição ativa.')
     } else if (data?.length === 1) {
       setCompeticaoId(data[0].id)
     } else {
-      console.error('Não foi possível identificar uma única competição ativa.')
+      setErroCompeticao('Não foi possível identificar uma única competição ativa.')
     }
     setACarregarCompeticao(false)
   }
@@ -104,7 +105,7 @@ useEffect(() => {
     conquistas: <Conquistas competicaoId={competicaoId} />,
     notificacoes: <Notificacoes atualizarSino={atualizarSino} naoLidasTotal={naoLidasTotal} />,
     'hall-da-fama': <HallDaFama />,
-    chat: <Chat />,
+    chat: <Chat key={competicaoId} competicaoId={competicaoId} />,
      }
   const secaoAtual = secoes.find(s => s.id === (['prognosticos-pendentes', 'proximo-jogo'].includes(pagina) ? 'prognosticos' : pagina))
   function abrir(secao, alvoId = null) {
@@ -131,6 +132,7 @@ useEffect(() => {
         )}
       </header>}
 
+      {erroCompeticao && <p className="pl-info pl-info-error" role="alert">{erroCompeticao}</p>}
       {pagina === 'inicio' ? (
         <>
           <InicioPainel resumo={resumo} aCarregar={aCarregarCompeticao || (Boolean(competicaoId) && aCarregarResumo)}

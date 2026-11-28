@@ -5,6 +5,7 @@ import PainelParticipante from './PainelParticipante'
 import { prepararSaidaPush, concluirSaidaPush, vigiarSessaoPush } from './push'
 import IconePainel, { MarcaPredictLeague } from './IconePainel'
 import './App.css'
+import { acessoDoPerfil, criarControloSessao } from './regrasCompeticao'
 
 
 
@@ -32,8 +33,9 @@ function App() {
   const [aEntrar, setAEntrar] = useState(false)
   const [modoRegisto, setModoRegisto] = useState(false)
   const [nomeParticipante, setNomeParticipante] = useState('')
-  const [administrador, setAdministrador] = useState(false)
-  const [participante, setParticipante] = useState(false)
+  const [acesso, setAcesso] = useState(null)
+  const administrador = acesso?.papel === 'admin'
+  const participante = acesso?.papel === 'participant'
   const [aVerificarSessao, setAVerificarSessao] = useState(true)
 
   useEffect(() => {
@@ -71,34 +73,82 @@ function App() {
 
   useEffect(() => {
     let ativo = true
+    let timer
+    let controller
+    const controlo = criarControloSessao()
+
+    function cancelar() {
+      controlo.invalidar()
+      clearTimeout(timer)
+      controller?.abort()
+    }
 
     async function verificarSessao() {
+      if (!ativo || !controlo.id) return
+      const pedido = controlo.iniciar()
+      const atual = new AbortController()
+      controller = atual
+      const vigente = () => ativo && controlo.vigente(pedido)
       try {
-        const { data: { user } } = await supabase.auth.getUser()
-
-        if (!user || !ativo) return
-
-        const { data: perfil, error } = await supabase
-          .from('profiles')
-          .select('role, approval_status')
-          .eq('id', user.id)
-          .single()
-
-        if (!ativo || error) return
-
-        if (perfil?.approval_status === 'approved') {
-          setAdministrador(perfil.role === 'admin')
-          setParticipante(perfil.role === 'participant')
+        const { data: { user }, error: erroUser } = await supabase.auth.getUser()
+        if (!vigente()) return
+        if (erroUser || !user || user.id !== pedido.id) throw new Error('Sessão não confirmada.')
+        const { data: perfil, error } = await supabase.from('profiles')
+          .select('role, approval_status').eq('id', user.id).single().abortSignal(atual.signal)
+        if (!vigente()) return
+        if (error) throw error
+        const novoAcesso = acessoDoPerfil(perfil, user.id)
+        setAcesso(anterior => anterior?.id === novoAcesso?.id && anterior?.papel === novoAcesso?.papel ? anterior : novoAcesso)
+        if (!novoAcesso) setMensagem('A tua conta ainda aguarda aprovação ou não tem acesso à competição.')
+        else { setPassword(''); setMensagem('') }
+      } catch {
+        if (vigente()) {
+          setAcesso(null)
+          setMensagem('Não foi possível confirmar a sessão. Volta a entrar.')
         }
       } finally {
-        if (ativo) setAVerificarSessao(false)
+        if (vigente()) setAVerificarSessao(false)
       }
     }
 
-    verificarSessao()
+    function agendar() {
+      cancelar()
+      // Não chamar métodos de autenticação dentro do callback síncrono do Supabase.
+      timer = setTimeout(verificarSessao, 0)
+    }
 
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((evento, sessao) => {
+      if (!ativo) return
+      const id = sessao?.user?.id ?? null
+      const mudou = controlo.mudar(id)
+      if (!id || mudou) {
+        cancelar()
+        setAcesso(null)
+        setNaoLidas(null)
+        setPedidoNotificacoes(0)
+      }
+      if (!id) {
+        setAVerificarSessao(false)
+        if (evento === 'SIGNED_OUT' && !saidaEmCurso.current) {
+          setPassword('')
+          setMensagem('A sessão terminou. Volta a entrar.')
+        }
+        return
+      }
+      if (mudou || evento === 'INITIAL_SESSION') setAVerificarSessao(true)
+      if (mudou || ['INITIAL_SESSION', 'SIGNED_IN', 'USER_UPDATED', 'TOKEN_REFRESHED'].includes(evento)) agendar()
+    })
+    const aoVoltar = () => {
+      if (controlo.id && document.visibilityState !== 'hidden') agendar()
+    }
+    window.addEventListener('focus', aoVoltar)
+    document.addEventListener('visibilitychange', aoVoltar)
     return () => {
       ativo = false
+      cancelar()
+      subscription.unsubscribe()
+      window.removeEventListener('focus', aoVoltar)
+      document.removeEventListener('visibilitychange', aoVoltar)
     }
   }, [])
 
@@ -166,40 +216,8 @@ function App() {
         return
       }
 
-      const { data: { user } } = await supabase.auth.getUser()
+      // A confirmação do perfil e a mudança de conta são tratadas pelo evento de sessão.
 
-      if (!user) {
-        setMensagem('Não foi possível confirmar a sessão.')
-        return
-      }
-
-      const { data: perfil, error: erroPerfil } = await supabase
-        .from('profiles')
-        .select('role, approval_status')
-        .eq('id', user.id)
-        .single()
-
-      if (erroPerfil) {
-        setMensagem(
-          'Erro ao consultar o perfil: ' + erroPerfil.message
-        )
-      } else if (
-        perfil?.role === 'admin' &&
-        perfil?.approval_status === 'approved'
-      ) {
-        setAdministrador(true)
-        setParticipante(false)
-      } else if (
-        perfil?.role === 'participant' &&
-        perfil?.approval_status === 'approved'
-      ) {
-        setAdministrador(false)
-        setParticipante(true)
-      } else {
-        setMensagem('A tua conta ainda aguarda aprovação.')
-        setAdministrador(false)
-        setParticipante(false)
-      }
     } catch {
       setMensagem('Ocorreu um erro ao iniciar sessão.')
     } finally {
@@ -225,8 +243,7 @@ function App() {
       await prepararSaidaPush()
       const { error } = await supabase.auth.signOut()
       if (error) throw new Error('Não foi possível terminar a sessão. Tenta novamente.')
-      setAdministrador(false)
-      setParticipante(false)
+      setAcesso(null)
       setEmail('')
       setPassword('')
       setMensagem('')
@@ -294,8 +311,8 @@ function App() {
         {erroSaida && <p role="alert" style={{ padding: '12px 28px', color: '#fca5a5' }}>{erroSaida}</p>}
 
         {administrador
-          ? <Dashboard pedidoNotificacoes={pedidoNotificacoes} atualizarSino={atualizarSino} naoLidasTotal={naoLidas} destino={destino} limparLigacao={limparLigacao} />
-          : <PainelParticipante pedidoNotificacoes={pedidoNotificacoes} atualizarSino={atualizarSino} naoLidasTotal={naoLidas} destino={destino} limparLigacao={limparLigacao} />}
+          ? <Dashboard key={acesso.id} pedidoNotificacoes={pedidoNotificacoes} atualizarSino={atualizarSino} naoLidasTotal={naoLidas} destino={destino} limparLigacao={limparLigacao} />
+          : <PainelParticipante key={acesso.id} pedidoNotificacoes={pedidoNotificacoes} atualizarSino={atualizarSino} naoLidasTotal={naoLidas} destino={destino} limparLigacao={limparLigacao} />}
       </div>
     )
   }
@@ -354,6 +371,7 @@ function App() {
             id="pl-email"
             className="pl-login-input"
             type="email"
+            autoComplete="email"
             placeholder="O teu email"
             value={email}
             onChange={e => setEmail(e.target.value)}
@@ -371,6 +389,7 @@ function App() {
             id="pl-password"
             className="pl-login-input"
             type="password"
+            autoComplete={modoRegisto ? "new-password" : "current-password"}
             placeholder="A tua palavra-passe"
             value={password}
             onChange={e => setPassword(e.target.value)}

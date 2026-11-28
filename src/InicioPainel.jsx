@@ -38,6 +38,7 @@ function UltimaJornada({ competicaoId, abrir, atualizacao }) {
   useEffect(() => {
     let pedido
     async function carregar() {
+      if (document.visibilityState === 'hidden') return
       pedido?.abort()
       const atual = new AbortController()
       pedido = atual
@@ -56,10 +57,12 @@ function UltimaJornada({ competicaoId, abrir, atualizacao }) {
     void carregar()
     const intervalo = setInterval(carregar, 60000)
     window.addEventListener('focus', carregar)
+    document.addEventListener('visibilitychange', carregar)
     return () => {
       pedido?.abort()
       clearInterval(intervalo)
       window.removeEventListener('focus', carregar)
+      document.removeEventListener('visibilitychange', carregar)
     }
   }, [competicaoId, atualizacao])
 
