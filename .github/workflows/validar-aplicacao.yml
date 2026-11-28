@@ -38,3 +38,41 @@ jobs:
         run: npm run build
       - name: Auditoria das dependências de produção
         run: npm audit --omit=dev --audit-level=high
+
+  navegador:
+    name: Navegador isolado (desktop e iPhone emulado)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: validar
+    steps:
+      - name: Obter código
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Preparar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+      - name: Instalar dependências
+        run: npm ci --no-audit --no-fund
+      - name: Compilar com backend exclusivamente local
+        env:
+          VITE_SUPABASE_URL: http://127.0.0.1:4173
+          VITE_SUPABASE_PUBLISHABLE_KEY: sb_publishable_ficticio_sem_validade
+        run: npm run build
+      - name: Instalar Playwright isoladamente
+        run: |
+          npm install --prefix "$RUNNER_TEMP/pl-browser" --no-save --no-audit --no-fund --no-package-lock playwright@1.58.2
+          node "$RUNNER_TEMP/pl-browser/node_modules/playwright/cli.js" install --with-deps chromium webkit
+      - name: Validar interface sem acesso a dados reais
+        run: |
+          PL_PLAYWRIGHT_MODULE="$RUNNER_TEMP/pl-browser/node_modules/playwright/index.mjs" node scripts/validar-navegador.mjs
+      - name: Guardar capturas de dados fictícios
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: validacao-visual-dados-ficticios
+          path: test-results/browser/
+          if-no-files-found: ignore
+          retention-days: 7
