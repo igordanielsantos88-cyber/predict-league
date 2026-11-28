@@ -60,13 +60,16 @@ export function EvolucaoClassificacao({ jornadas, visivel }) {
 
   return (
     <section className="pl-estatisticas-analise" aria-labelledby="pl-evolucao-classificacao">
+      <p className="pl-estatisticas-kicker">Classificação</p>
       <h3 id="pl-evolucao-classificacao">Evolução na classificação</h3>
       {!selecionada ? <p>Ainda não há jornadas consecutivas concluídas desde a Jornada 1.</p> : (
         <>
           <div className="pl-destaques-grafico" ref={grafico} role="group" aria-label="Posição por jornada">
             <div className="pl-destaques-curva" style={{ width: largura }}>
               <svg width={largura} height="190" aria-hidden="true">
-                <polyline fill="none" stroke="#d4af37" strokeWidth="3"
+                {[27, 79.5, 132].map(y => <line key={y} x1="0" x2={largura} y1={y} y2={y} stroke="#34465c" strokeDasharray="4 5" />)}
+                {pontosGrafico.length > 1 && <polygon fill="#e8c76a" opacity=".08" points={`${pontosGrafico[0].x},146 ${pontosGrafico.map(({x,y}) => `${x},${y}`).join(' ')} ${pontosGrafico.at(-1).x},146`} />}
+                <polyline fill="none" stroke="#e8c76a" strokeWidth="3" strokeLinejoin="round"
                   points={pontosGrafico.map(({ x, y }) => `${x},${y}`).join(' ')} />
               </svg>
               {pontosGrafico.map(item => (

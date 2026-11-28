@@ -1,0 +1,74 @@
+.pl-content.pl-content-estatisticas { padding:0; border:0; background:transparent; }
+.pl-estatisticas { color:var(--pl-texto); font-family:var(--pl-fonte); width:100%; min-width:0; text-align:left; }
+.pl-estatisticas * { box-sizing:border-box; }
+.pl-estatisticas-header { margin-bottom:18px; }
+.pl-estatisticas-header > p:last-child { color:var(--pl-secundario); font-size:13px; }
+.pl-estatisticas-kicker { color:var(--pl-ouro); text-transform:uppercase; font-size:11px; font-weight:750; letter-spacing:.095em; margin:0 0 5px; }
+.pl-estatisticas-titulo { color:var(--pl-texto); font-size:clamp(26px,4vw,36px); font-weight:800; letter-spacing:-.04em; margin:3px 0 5px; }
+.pl-estatisticas-controlos { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:16px; }
+.pl-estatisticas-controlos label { font-size:12px; color:var(--pl-secundario); }
+.pl-estatisticas-controlos select,.pl-estatisticas-controlos button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px; background:var(--pl-superficie); color:var(--pl-texto); border:1px solid var(--pl-borda); border-radius:10px; padding:9px 12px; font:650 13px/1.3 var(--pl-fonte); max-width:100%; }
+.pl-estatisticas-controlos button { cursor:pointer; }
+.pl-estatisticas-controlos button:disabled { opacity:.5; cursor:wait; }
+.pl-estatisticas-controlos button:hover:not(:disabled) { border-color:var(--pl-ouro); }
+.pl-estatisticas :focus-visible { outline:2px solid var(--pl-ouro); outline-offset:3px; }
+.pl-estatisticas-teste { padding:12px 16px; border:1px solid #806737; border-radius:10px; color:var(--pl-ouro); background:var(--pl-ouro-suave); margin-bottom:16px; line-height:1.6; font-size:13px; }
+.pl-estatisticas-separadores { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; margin-bottom:16px; }
+.pl-estatisticas-separadores button { min-width:0; min-height:44px; padding:8px 4px; border:1px solid var(--pl-borda); border-radius:10px; background:var(--pl-superficie); color:var(--pl-secundario); font:650 13px/1.3 var(--pl-fonte); cursor:pointer; }
+.pl-estatisticas-separadores button[aria-selected=true] { background:var(--pl-ouro); border-color:var(--pl-ouro); color:var(--pl-sobre-ouro); }
+.pl-estatisticas [role=tabpanel] { min-width:0; }
+.pl-estatisticas [role=tabpanel][hidden] { display:none; }
+.pl-estatisticas-destaque-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:9px; margin-bottom:16px; }
+.pl-estatisticas-destaque-item { background:var(--pl-superficie); border:1px solid var(--pl-borda); border-radius:14px; padding:clamp(10px,2vw,18px); display:grid; gap:6px; min-width:0; }
+.pl-estatisticas-destaque-item strong { font-size:clamp(23px,3.8vw,35px); color:var(--pl-texto); font-weight:800; line-height:1.2; font-variant-numeric:tabular-nums; overflow-wrap:anywhere; }
+.pl-estatisticas-destaque-item:first-child strong { color:var(--pl-ouro); }
+.pl-estatisticas-destaque-item > span:last-child { color:var(--pl-secundario); font-size:12px; line-height:1.35; overflow-wrap:anywhere; }
+.pl-estatisticas-icone { display:grid; place-items:center; width:34px; height:34px; border-radius:9px; background:var(--pl-ouro-suave); color:var(--pl-ouro); }
+.pl-estatisticas-resumo-grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1.15fr); gap:14px; align-items:start; }
+.pl-estatisticas-analise { min-width:0; background:var(--pl-superficie); border:1px solid var(--pl-borda); border-radius:18px; padding:clamp(14px,2.4vw,22px); margin-bottom:14px; font-size:13px; line-height:1.55; }
+.pl-estatisticas-analise h3 { color:var(--pl-texto); font-size:clamp(18px,2.5vw,22px); font-weight:780; letter-spacing:-.025em; margin:0 0 15px; line-height:1.3; }
+.pl-estatisticas-analise summary { color:var(--pl-texto); font-size:16px; cursor:pointer; font-weight:750; min-height:30px; }
+.pl-estatisticas-analise[open] summary { margin-bottom:16px; }
+.pl-estatisticas-donut-layout { display:flex; flex-wrap:wrap; justify-content:center; align-items:center; gap:16px; }
+.pl-estatisticas-donut { position:relative; width:150px; height:150px; flex:0 0 auto; }
+.pl-estatisticas-donut svg { width:100%; height:100%; }
+.pl-estatisticas-donut > div { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }
+.pl-estatisticas-donut strong { font-size:23px; color:var(--pl-texto); font-weight:800; font-variant-numeric:tabular-nums; }
+.pl-estatisticas-donut > div span { color:var(--pl-secundario); font-size:10px; }
+.pl-estatisticas-legenda { flex:1 1 150px; display:grid; gap:10px; min-width:0; }
+.pl-estatisticas-legenda > div { display:grid; grid-template-columns:10px minmax(0,1fr) auto; gap:7px; align-items:center; }
+.pl-estatisticas-legenda-cor { width:9px; height:9px; border-radius:3px; }
+.pl-estatisticas-legenda small { display:block; font-size:11px; color:var(--pl-secundario); }
+.pl-estatisticas-legenda strong { color:var(--pl-texto); font-size:17px; font-variant-numeric:tabular-nums; }
+.pl-estatisticas-totais { display:grid; margin:0 0 16px; }
+.pl-estatisticas-totais div { display:flex; justify-content:space-between; gap:8px; padding:7px 0; border-bottom:1px solid var(--pl-borda); }
+.pl-estatisticas-totais dd { margin:0; color:var(--pl-ouro); }
+.pl-estatisticas-desempenho { padding:0; list-style:none; margin:0 0 12px; }
+.pl-estatisticas-desempenho li { display:grid; gap:6px; padding:12px 0; border-bottom:1px solid var(--pl-borda); }
+.pl-estatisticas-desempenho li > span { color:var(--pl-secundario); font-size:12px; }
+.pl-estatisticas-jornada { margin-bottom:16px; }
+.pl-estatisticas-jornada small { color:var(--pl-secundario); }
+.pl-estatisticas-barra-linha { margin-bottom:16px; }
+.pl-estatisticas-barra-topo { display:flex; justify-content:space-between; gap:10px; margin-bottom:7px; font-size:13px; overflow-wrap:anywhere; }
+.pl-estatisticas-barra-topo span { color:var(--pl-secundario); }
+.pl-estatisticas-barra-topo strong:last-child { color:var(--pl-ouro); text-align:right; }
+.pl-estatisticas-barra-fundo { height:8px; background:#29384d; border-radius:8px; overflow:hidden; }
+.pl-estatisticas-barra-progresso { height:100%; background:var(--pl-ouro); border-radius:8px; }
+.pl-estatisticas-parcial { background:#7fb4e2; }
+.pl-estatisticas-nota { color:var(--pl-secundario); font-size:11px; line-height:1.6; margin-top:14px; }
+.pl-estatisticas-vazio { padding:20px; background:var(--pl-superficie); border:1px solid var(--pl-borda); border-radius:14px; color:var(--pl-secundario); text-align:center; font-size:13px; }
+.pl-estatisticas-erro { padding:14px; background:#302129; border:1px solid #6b3b40; border-radius:10px; color:var(--pl-erro); }
+.pl-estatisticas .pl-destaques-lista { padding:0; list-style:none; margin:12px 0; }
+.pl-estatisticas .pl-destaques-lista li { padding:12px 0; border-bottom:1px solid var(--pl-borda); overflow-wrap:anywhere; }
+.pl-estatisticas .pl-destaques-lista li strong { color:var(--pl-ouro); }
+.pl-estatisticas .pl-destaques-grafico { overflow-x:auto; margin:12px 0; padding-bottom:8px; }
+.pl-estatisticas .pl-destaques-curva { position:relative; height:190px; }
+.pl-estatisticas .pl-destaques-curva svg { position:absolute; inset:0; }
+.pl-estatisticas .pl-destaques-ponto { position:absolute; transform:translate(-50%,-50%); cursor:pointer; color:var(--pl-texto); background:#26334a; border:1px solid #53647b; border-radius:11px; min-width:44px; min-height:44px; font-weight:700; font-size:12px; }
+.pl-estatisticas .pl-destaques-ponto[aria-pressed=true] { color:var(--pl-sobre-ouro); background:var(--pl-ouro); border-color:var(--pl-ouro); }
+.pl-estatisticas .pl-destaques-jornada { position:absolute; top:159px; transform:translateX(-50%); color:var(--pl-secundario); font-size:12px; }
+.pl-estatisticas .pl-destaques-valor { margin-bottom:4px; }
+.pl-estatisticas #pl-evolucao-detalhe { background:#101927; border:1px solid var(--pl-borda); padding:12px; border-radius:11px; }
+.pl-estatisticas #pl-evolucao-detalhe p { color:var(--pl-secundario); margin-top:5px; }
+@media(max-width:900px){.pl-estatisticas-resumo-grid{grid-template-columns:minmax(0,1fr);gap:0;}}
+@media(max-width:600px){.pl-estatisticas-destaque-grid{gap:6px;}.pl-estatisticas-destaque-item{padding:10px 7px;}.pl-estatisticas-destaque-item strong{font-size:clamp(18px,5.4vw,28px);}.pl-estatisticas-destaque-item > span:last-child{font-size:10px;}.pl-estatisticas-donut{width:125px;height:125px;}.pl-estatisticas-donut strong{font-size:20px;}.pl-estatisticas-donut-layout{gap:10px;}.pl-estatisticas-legenda{flex-basis:120px;}.pl-estatisticas-separadores button{font-size:12px;}}
