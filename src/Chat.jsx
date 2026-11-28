@@ -13,10 +13,10 @@ function dataValida(valor) { const data = new Date(valor); return valor && Numbe
 function diaMensagem(valor) { const data = dataValida(valor); return data ? diaChat.format(data) : '' }
 function iniciaisChat(nome) { return String(nome || 'Participante').trim().split(/\s+/).slice(0,2).map(p => Array.from(p)[0] || '').join('').toLocaleUpperCase('pt-PT') || 'P' }
 
-function Chat({ competicaoId }) {
-  const [tipoChat, setTipoChat] = useState('geral')
+function Chat({ competicaoId, jogoInicial = null, voltarAoJogo }) {
+  const [tipoChat, setTipoChat] = useState(jogoInicial ? 'jogos' : 'geral')
   const [jogos, setJogos] = useState([])
-  const [jogoSelecionado, setJogoSelecionado] = useState('')
+  const [jogoSelecionado, setJogoSelecionado] = useState(jogoInicial || '')
   const [mensagens, setMensagens] = useState([])
   const [mensagem, setMensagem] = useState('')
   const [utilizadorId, setUtilizadorId] = useState(null)
@@ -30,7 +30,7 @@ function Chat({ competicaoId }) {
   const matchId =
     tipoChat === 'geral'
       ? null
-      : jogoSelecionado || null
+      : jogos.some(jogo => jogo.id === jogoSelecionado) ? jogoSelecionado : null
 
   useEffect(() => {
     let ativo = true
@@ -90,6 +90,7 @@ function Chat({ competicaoId }) {
       } else {
         setErro('')
         setJogos(data || [])
+        setJogoSelecionado(atual => (data || []).some(jogo => jogo.id === atual) ? atual : '')
       }
     }
 
@@ -309,6 +310,8 @@ function Chat({ competicaoId }) {
           </select>
         </div>
       )}
+
+      {tipoChat === 'jogos' && jogoAtual && voltarAoJogo && <button type="button" className="pl-jogo-secundario pl-chat-voltar-jogo" disabled={aEnviar} onClick={() => voltarAoJogo(jogoAtual.id)}><IconePainel nome="voltar" tamanho={17}/> Voltar ao jogo</button>}
 
       {erro && (
         <div className="pl-chat-erro" role="alert">

@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process'
 import { mkdir } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
-import { origem, competicao, jogoAberto, jogoAdiado, instalarBackendFicticio, validarPedidos } from './backendFicticio.mjs'
+import { origem, competicao, jogoAberto, jogoAdiado, jogoTerminado, instalarBackendFicticio, validarPedidos } from './backendFicticio.mjs'
 
 const modulo = process.env.PL_PLAYWRIGHT_MODULE
 if(!modulo) throw new Error('PL_PLAYWRIGHT_MODULE deve apontar para a instalação isolada do Playwright.')
@@ -84,6 +84,51 @@ async function participante(browser,config,nome) {
     assert.equal(await adiado.getByRole('button',{name:'Ver prognósticos',exact:true}).count(),0)
     await page.locator('.pl-jogo-linha').filter({hasText:'Clube Este'}).click()
     await visivel(page.getByText('Horário por confirmar.',{exact:true}))
+    // Nenhum pedido de palpites de terceiros em jogos abertos/adiados/sem hora.
+    assert.equal(estado.consultasCentro,0)
+    assert.equal(estado.chamadas.filter(p=>p.path.endsWith('/obter_palpite_da_liga')).length,0)
+    await page.locator('.pl-jogo-linha').filter({hasText:'Clube Verde'}).click()
+    const terminado=page.locator('#detalhe-'+jogoTerminado)
+    await visivel(terminado.getByRole('heading',{name:'Centro de jogo',exact:true}))
+    await texto(terminado.locator('.pl-cj-distribuicao'),'66,7')
+    await texto(terminado.locator('.pl-cj-lista'),'Jogador de teste')
+    assert.ok(estado.consultasCentro>0)
+    await terminado.locator('.pl-cj-filtros').getByRole('button',{name:'Empate',exact:true}).click()
+    await texto(terminado.locator('.pl-cj-lista'),'Adversário de teste')
+    assert.equal(await terminado.locator('.pl-cj-lista').getByText('Jogador de teste',{exact:true}).count(),0)
+    await terminado.locator('.pl-cj-filtros').getByRole('button',{name:'Todos',exact:true}).click()
+    await captura(page,nome+'-centro-palpites')
+    await terminado.getByRole('button',{name:'Impacto',exact:true}).click()
+    await visivel(terminado.getByRole('heading',{name:'Simulador de classificação',exact:true}))
+    await texto(terminado.locator('.pl-cj-rank-row.meu'),'12')
+    await terminado.getByRole('button',{name:'Casa 1–0',exact:true}).click()
+    await texto(terminado.locator('.pl-cj-rank-row.meu'),'14')
+    await texto(terminado.locator('.pl-cj-rank-row.meu'),'+2 pts')
+    assert.equal(estado.gravados.length,1,'Simulação não deve guardar prognósticos')
+    await captura(page,nome+'-centro-impacto')
+    await terminado.getByRole('button',{name:'Destaques',exact:true}).click()
+    await texto(terminado.locator('.pl-cj-melhores-titulo'),'MVP do jogo')
+    await texto(terminado.locator('.pl-cj-lista'),'Administrador de teste')
+    await texto(terminado.locator('.pl-cj-destaques'),'4')
+    await captura(page,nome+'-centro-destaques')
+    // O servidor é a autoridade: se deixar de autorizar, ocultar todos os dados.
+    estado.bloquearCentro=true
+    const n=estado.consultasCentro
+    await terminado.locator('.pl-cj-atualizar').click()
+    await texto(terminado.locator('.pl-cj'),'Os prognósticos ainda não estão disponíveis no servidor.')
+    assert.equal(await terminado.locator('.pl-cj-distribuicao').count(),0)
+    assert.equal(estado.consultasCentro,n)
+    estado.bloquearCentro=false
+    await terminado.locator('.pl-cj-atualizar').click()
+    await visivel(terminado.locator('.pl-cj-distribuicao'))
+    await terminado.getByRole('button',{name:/Chat deste jogo/}).click()
+    await visivel(page.getByText('Clube Verde vs Clube Branco',{exact:true}))
+    await page.getByLabel('Escreve uma mensagem').fill('Comentário do centro de jogo')
+    await page.getByRole('button',{name:'Enviar',exact:true}).click()
+    await visivel(page.getByText('Comentário do centro de jogo',{exact:true}))
+    assert.equal(estado.mensagens.at(-1).match_id,jogoTerminado)
+    await page.getByRole('button',{name:'Voltar ao jogo',exact:true}).click()
+    await visivel(page.locator('#detalhe-'+jogoTerminado).getByRole('heading',{name:'Centro de jogo',exact:true}))
     await inicio(page)
     await page.locator('.pl-home-summary').getByRole('button',{name:/Posição/}).click()
     await visivel(page.getByRole('heading',{name:'Tabela classificativa'}))
@@ -174,7 +219,7 @@ async function participante(browser,config,nome) {
     }
     validarPedidos(estado)
     assert.deepEqual(erros,[],'Erros JavaScript não tratados')
-    console.log('APROVADO: '+nome+' — login, prognóstico, jogo adiado/sem horário, classificação, perfis, fotografia, troféus, recordes, rivalidade, carreira, chat, sessão e layout')
+    console.log('APROVADO: '+nome+' — login, prognóstico, jogo adiado/sem horário, centro de jogo, simulação, destaques, chat por jogo, classificação, perfis, fotografia, troféus, recordes, rivalidade, carreira, chat, sessão e layout')
   } finally {await contexto.close()}
 }
 

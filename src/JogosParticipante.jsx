@@ -1,5 +1,5 @@
 import EmblemaEquipa from './EmblemaEquipa'
-import PalpiteDaLiga from './PalpiteDaLiga'
+import CentroJogo from './CentroJogo'
 import IconePainel from './IconePainel'
 import './jogosParticipante.css'
 import { instanteJogo, prognosticoAberto, prognosticosRevelados, lerPrognostico } from './regrasCompeticao'
@@ -98,7 +98,7 @@ function EstadoGravacao({ estado }) {
   )
 }
 
-function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos' }) {
+function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos', abrir }) {
   const [jogos, setJogos] = useState([])
   const [jornadas, setJornadas] = useState([])
   const [palpites, setPalpites] = useState({})
@@ -110,9 +110,6 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
   const [erro, setErro] = useState('')
   const [aGuardar, setAGuardar] = useState(null)
   const [estadoGravacao, setEstadoGravacao] = useState(null)
-  const [prognosticosOutros, setPrognosticosOutros] = useState({})
-  const [jogoAberto, setJogoAberto] = useState(null)
-  const [aCarregarPrognosticos, setACarregarPrognosticos] = useState(null)
   const [detalhe, setDetalhe] = useState(null)
   const detalheAberto = detalhe && detalhe.ligacao === jogoDaLigacao ? detalhe.id : jogoDaLigacao
   const cartaoDaLigacao = useRef(null)
@@ -376,43 +373,6 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
     guardarPrognosticos(alvo, dados)
   }
 
-  async function verPrognosticos(jogo) {
-    if (jogoAberto === jogo.id) {
-      setJogoAberto(null)
-      return
-    }
-
-    if (!prognosticosRevelados(jogo)) {
-      alert('Os prognósticos só ficam visíveis após o início de um jogo disponível.')
-      return
-    }
-
-    setJogoAberto(jogo.id)
-    setACarregarPrognosticos(jogo.id)
-
-    try {
-      const { data, error } = await supabase.rpc(
-        'ver_prognosticos_jogo',
-        { p_match_id: jogo.id }
-      )
-
-      if (error) {
-        alert('Erro ao carregar prognósticos: ' + error.message)
-        setJogoAberto(null)
-      } else {
-        setPrognosticosOutros(anteriores => ({
-          ...anteriores,
-          [jogo.id]: data || [],
-        }))
-      }
-    } catch {
-      alert('Ocorreu um erro ao carregar os prognósticos.')
-      setJogoAberto(null)
-    } finally {
-      setACarregarPrognosticos(null)
-    }
-  }
-
   const idsJornadas = new Set(jornadas.map(jornada => jornada.id))
   const porPrognosticar = new Set()
   const rascunhos = new Set()
@@ -566,7 +526,7 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
                 const instanteAnterior = instanteJogo(anterior)
                 const novoDia = !anterior || (instanteAnterior === null ? 'Horário por confirmar' : diaDoJogo.format(instanteAnterior)) !== dia
                 const tempoRestante = instante === null ? null : instante - agora
-                const revelar = prognosticosRevelados(jogo, agora)
+                const revelar = prognosticosRevelados(jogo, agora) && ['scheduled', 'finished'].includes(jogo.status)
 
                 const resultado = historico.find(
                   item => item.match_id === jogo.id
@@ -698,52 +658,18 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
                     ) : revelar ? (
                       <div>
                         <p className="pl-jogo-encerrado">
-                          <IconePainel nome="cadeado" tamanho={17} /> Prognósticos encerrados — o jogo já começou.
+                          <IconePainel nome="cadeado" tamanho={17} /> {jogo.status === 'finished' ? 'Resultado oficial · Prognósticos encerrados.' : 'Prognósticos encerrados — aguarda o resultado oficial.'}
                         </p>
 
-                        <PalpiteDaLiga key={jogo.id} jogo={jogo} />
-                        <button
-                          type="button"
-                          className="pl-jogo-secundario"
-                          onClick={() => verPrognosticos(jogo)}
-                          disabled={aCarregarPrognosticos === jogo.id}
-                        >
-                          {aCarregarPrognosticos === jogo.id
-                            ? 'A carregar...'
-                            : jogoAberto === jogo.id
-                              ? 'Fechar prognósticos'
-                              : 'Ver prognósticos'}
-                        </button>
-
-                        {jogoAberto === jogo.id &&
-                          aCarregarPrognosticos !== jogo.id && (
-                            <div className="pl-jogo-outros">
-                              {(prognosticosOutros[jogo.id] || []).length === 0 ? (
-                                <p>
-                                  Não existem prognósticos para este jogo.
-                                </p>
-                              ) : (
-                                prognosticosOutros[jogo.id].map((p, indice) => (
-                                  <div
-                                    key={indice}
-                                    className="pl-jogo-outro"
-                                  >
-                                    <span>{p.jogador}</span>
-
-                                    <strong>
-                                      {p.golos_casa}–{p.golos_fora}
-                                      {p.pontos !== null &&
-                                        ` · ${p.pontos} pts`}
-                                    </strong>
-                                  </div>
-                                ))
-                              )}
-                            </div>
-                          )}
+                        <CentroJogo key={jogo.id} jogo={jogo} competicaoId={competicaoId} />
                       </div>
                     ) : (
                       <p className="pl-jogo-encerrado"><IconePainel nome="cadeado" tamanho={17} /> {jogo.status === 'postponed' ? 'Jogo adiado. Aguarda a nova data.' : ['cancelled', 'canceled'].includes(jogo.status) ? 'Jogo cancelado.' : instante === null ? 'Horário por confirmar.' : 'Prognósticos indisponíveis.'}</p>
                     )}
+                    {podePrognosticar && <p className="pl-cj-bloqueio"><IconePainel nome="cadeado" tamanho={17}/> Os palpites dos outros jogadores e o simulador ficam disponíveis após o fecho.</p>}
+                    <button type="button" className="pl-jogo-secundario pl-cj-chat-link" onClick={() => abrir('chat', jogo.id)}>
+                      <IconePainel nome="chat" tamanho={22}/><span><strong>Chat deste jogo</strong><small>Conversa com os outros participantes</small></span><IconePainel nome="avancar" tamanho={18}/>
+                    </button>
                   </div>
                 ) : <div id={`detalhe-${jogo.id}`} hidden />
 
