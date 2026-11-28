@@ -1,0 +1,79 @@
+.pl-content.pl-content-dc { padding:0; border:0; background:transparent; }
+.pl-duelo,.pl-conquistas { color:var(--pl-texto); font-family:var(--pl-fonte); text-align:left; min-width:0; width:100%; font-size:14px; line-height:1.55; }
+.pl-duelo *, .pl-conquistas * { box-sizing:border-box; }
+.pl-dc-header { margin-bottom:8px; }
+.pl-dc-header h2 { font-size:clamp(26px,4vw,36px); font-weight:800; letter-spacing:-.04em; margin:3px 0 5px; }
+.pl-dc-kicker { color:var(--pl-ouro); text-transform:uppercase; font-weight:750; font-size:11px; letter-spacing:.095em; margin:0 0 5px; }
+.pl-duelo-nota,.pl-conquistas > p { color:var(--pl-secundario); font-size:12px; line-height:1.6; margin-bottom:12px; }
+.pl-duelo-controlos,.pc-controlos { display:flex; flex-wrap:wrap; align-items:end; gap:9px; margin:16px 0; }
+.pl-duelo-campo,.pl-conquistas label { display:flex; flex:1 1 180px; flex-direction:column; gap:5px; min-width:0; }
+.pl-duelo label,.pl-conquistas label { color:var(--pl-secundario); font-size:12px; }
+.pl-duelo select,.pl-duelo button,.pl-conquistas select,.pl-conquistas button { min-height:44px; border:1px solid var(--pl-borda); border-radius:10px; padding:9px 12px; background:var(--pl-superficie); color:var(--pl-texto); font:650 13px/1.3 var(--pl-fonte); max-width:100%; }
+.pl-duelo button,.pl-conquistas button { display:inline-flex; align-items:center; gap:7px; cursor:pointer; }
+.pl-duelo button:disabled,.pl-conquistas button:disabled { opacity:.5; cursor:wait; }
+.pl-duelo button:hover:not(:disabled),.pl-conquistas button:hover:not(:disabled) { border-color:var(--pl-ouro); }
+.pl-duelo :focus-visible,.pl-conquistas :focus-visible { outline:2px solid var(--pl-ouro); outline-offset:3px; }
+.pl-duelo-painel,.pc-resumo { border:1px solid var(--pl-borda); border-radius:18px; padding:clamp(14px,2.4vw,22px); margin-bottom:14px; background:var(--pl-superficie); min-width:0; }
+.pl-duelo h3,.pl-conquistas h3 { font-size:clamp(18px,2.5vw,22px); font-weight:780; letter-spacing:-.025em; color:var(--pl-texto); margin:0 0 12px; line-height:1.3; }
+.pl-dc-card-heading { display:flex; align-items:flex-start; justify-content:space-between; gap:10px; margin-bottom:14px; }
+.pl-dc-card-heading h3 { margin:0; }
+.pl-dc-icone { display:grid; place-items:center; width:40px; height:40px; flex:0 0 auto; border-radius:11px; color:var(--pl-ouro); background:var(--pl-ouro-suave); }
+.pl-duelo-arena { background:linear-gradient(135deg,#203149,var(--pl-superficie) 75%); }
+.pl-duelo-confronto { display:grid; grid-template-columns:minmax(0,1fr) auto minmax(0,1fr); align-items:stretch; gap:10px; text-align:center; }
+.pl-duelo-jogador { min-width:0; display:flex; flex-direction:column; align-items:center; gap:6px; background:#101927; border:1px solid var(--pl-borda); border-radius:14px; padding:16px 8px; }
+.pl-duelo-avatar { width:clamp(45px,9vw,66px); height:clamp(45px,9vw,66px); border-radius:50%; display:grid; place-items:center; background:#514021; color:var(--pl-ouro); font-size:20px; font-weight:800; }
+.pl-duelo-jogador.outro .pl-duelo-avatar { background:#29445d; color:#9ccbf3; }
+.pl-duelo-jogador h3 { font-size:15px; margin:0; overflow-wrap:anywhere; }
+.pl-duelo-jogador .pl-duelo-tag { font-size:10px; background:#263449; border-radius:5px; padding:2px 6px; color:var(--pl-secundario); }
+.pl-duelo-jogador strong { font-size:clamp(30px,5vw,46px); line-height:1.1; color:var(--pl-ouro); font-weight:800; font-variant-numeric:tabular-nums; }
+.pl-duelo-jogador.outro strong { color:#9ccbf3; }
+.pl-duelo-jogador > span:last-child { color:var(--pl-secundario); font-size:11px; line-height:1.4; }
+.pl-duelo-vs { align-self:center; font-size:13px; font-weight:800; color:var(--pl-secundario); }
+.pl-duelo-balanca { height:8px; background:#9ccbf3; border-radius:8px; overflow:hidden; margin-top:17px; }
+.pl-duelo-balanca span { display:block; height:100%; background:var(--pl-ouro); }
+.pl-duelo-diferenca { text-align:center; color:var(--pl-ouro); font-weight:650; font-size:13px; margin:10px 0 0; }
+.pl-duelo-scroll { overflow-x:auto; }
+.pl-duelo table { border-collapse:collapse; width:100%; table-layout:fixed; font-size:13px; }
+.pl-duelo th,.pl-duelo td { padding:12px 8px; border-bottom:1px solid var(--pl-borda); text-align:center; overflow-wrap:anywhere; }
+.pl-duelo th:first-child { width:42%; text-align:left; }
+.pl-duelo thead th { background:#192638; color:var(--pl-secundario); font-size:11px; }
+.pl-duelo tbody th { color:var(--pl-secundario); font-weight:500; }
+.pl-duelo-valor-eu { color:var(--pl-ouro); font-weight:750; }
+.pl-duelo-valor-outro { color:#9ccbf3; font-weight:750; }
+.pl-duelo table + p,.pl-duelo-scroll + p { margin-top:12px; }
+.pl-duelo-ronda { padding:13px 0; border-bottom:1px solid var(--pl-borda); }
+.pl-duelo-ronda h4 { margin:0 0 8px; overflow-wrap:anywhere; font-size:14px; }
+.pl-duelo-ronda h4 span { font-weight:400; }
+.pl-duelo-barra-linha { display:grid; grid-template-columns:minmax(55px,95px) minmax(0,1fr) 32px; align-items:center; gap:8px; margin:8px 0; font-size:12px; }
+.pl-duelo-barra-linha > span { overflow-wrap:anywhere; }
+.pl-duelo-barra-fundo { height:8px; background:#29384d; border-radius:8px; overflow:hidden; }
+.pl-duelo-barra { height:100%; background:var(--pl-ouro); border-radius:8px; }
+.pl-duelo-barra.outro { background:#9ccbf3; }
+.pl-duelo-aviso,.pc-aviso { padding:13px; border:1px solid #806737; border-radius:12px; color:var(--pl-ouro); background:var(--pl-ouro-suave); margin:12px 0; }
+.pl-duelo-erro,.pc-erro { color:var(--pl-erro); padding:12px; border:1px solid #6b3b40; border-radius:10px; background:#302129; }
+.pc-resumo { background:linear-gradient(135deg,#203149,var(--pl-superficie) 75%); }
+.pc-resumo-numero { display:flex; justify-content:space-between; align-items:end; gap:8px; margin:8px 0 12px; }
+.pc-resumo-numero strong { font-size:36px; line-height:1.1; color:var(--pl-ouro); font-weight:800; }
+.pc-resumo-numero small { font-size:20px; color:var(--pl-secundario); }
+.pc-resumo-numero > span { color:var(--pl-secundario); font-size:12px; text-align:right; }
+.pl-conquistas progress { display:block; width:100%; height:8px; border:0; appearance:none; border-radius:8px; overflow:hidden; background:var(--pl-borda); accent-color:var(--pl-ouro); }
+.pl-conquistas progress::-webkit-progress-bar { background:var(--pl-borda); }
+.pl-conquistas progress::-webkit-progress-value { background:var(--pl-ouro); border-radius:8px; }
+.pl-conquistas progress::-moz-progress-bar { background:var(--pl-ouro); border-radius:8px; }
+.pc-cartoes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin:15px 0; }
+.pc-cartao { display:flex; flex-direction:column; align-items:flex-start; gap:9px; padding:clamp(13px,2vw,20px); border:1px solid var(--pl-borda); border-radius:16px; background:var(--pl-superficie); min-width:0; overflow-wrap:anywhere; }
+.pc-cartao.pc-obtida { border-color:#806737; background:linear-gradient(150deg,#352d20,var(--pl-superficie) 65%); }
+.pc-medalha { position:relative; margin:0 auto 4px; }
+.pc-icone { display:grid; place-items:center; width:76px; height:76px; border:1px solid #46566b; border-radius:50%; background:#233144; color:#a7b5c9; }
+.pc-obtida .pc-icone { border-color:#94753b; background:#514021; color:var(--pl-ouro); box-shadow:0 0 0 5px #e8c76a0b; }
+.pc-cadeado { position:absolute; bottom:-2px; right:-2px; display:grid; place-items:center; width:25px; height:25px; border-radius:50%; background:#101927; color:var(--pl-secundario); border:1px solid var(--pl-borda); }
+.pc-cartao h3 { margin:0; font-size:17px; }
+.pc-cartao p { font-size:12px; color:var(--pl-secundario); }
+.pc-cartao strong { font-size:13px; margin-top:auto; }
+.pc-estado { display:inline-block; padding:4px 8px; border-radius:6px; font-size:10px; font-weight:750; background:#263449; color:var(--pl-secundario); }
+.pc-obtida .pc-estado { background:var(--pl-ouro-suave); color:var(--pl-ouro); }
+.pc-lista { list-style:none; padding:0; display:grid; gap:8px; }
+.pc-lista li { padding:13px; border:1px solid var(--pl-borda); border-radius:12px; background:var(--pl-superficie); }
+.pc-lista strong { display:flex; align-items:center; gap:7px; color:var(--pl-ouro); }
+.pc-lista span { display:block; color:var(--pl-secundario); font-size:12px; margin-top:4px; }
+@media(max-width:760px){.pc-cartoes{grid-template-columns:1fr;}.pc-cartao{display:grid;grid-template-columns:76px minmax(0,1fr);gap:7px 12px;align-items:start;}.pc-medalha{grid-row:1/5;margin:0;}.pc-cartao > :not(.pc-medalha){grid-column:2;}.pc-estado{justify-self:start;}.pl-duelo-confronto{gap:6px;}.pl-duelo-jogador{padding:12px 6px;}.pl-duelo th,.pl-duelo td{padding:10px 5px;font-size:12px;}.pl-duelo thead th{font-size:10px;}.pl-duelo-controlos,.pc-controlos{gap:7px;}}

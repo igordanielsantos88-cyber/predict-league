@@ -1,31 +1,8 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import IconePainel from './IconePainel'
+import './duelosConquistas.css'
 
-const estilos = `
-.pl-conquistas { color:#e2e8f0; line-height:1.6; }
-.pl-conquistas * { box-sizing:border-box; }
-.pl-conquistas h3 { color:#e8c76a; margin:0 0 10px; }
-.pl-conquistas p { color:#a7b5c9; }
-.pl-conquistas .pc-controlos { display:flex; align-items:end; flex-wrap:wrap; gap:14px; margin:20px 0; }
-.pl-conquistas label { display:flex; flex-direction:column; gap:6px; flex:1; min-width:160px; }
-.pl-conquistas select,.pl-conquistas button { background:#1b2535; color:#e8c76a; border:1px solid #594821; padding:11px 14px; border-radius:10px; font:inherit; }
-.pl-conquistas button { cursor:pointer; }
-.pl-conquistas button:disabled { opacity:.55; cursor:wait; }
-.pl-conquistas button:focus-visible,.pl-conquistas select:focus-visible { outline:2px solid #e8c76a; outline-offset:3px; }
-.pl-conquistas .pc-cartoes { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:16px; margin:22px 0; }
-.pl-conquistas .pc-cartao { padding:22px; border:1px solid #3d4656; border-radius:16px; background:#101827; min-width:0; overflow-wrap:anywhere; }
-.pl-conquistas .pc-obtida { border-color:#b4943d; background:linear-gradient(145deg,#252419,#111b2a); }
-.pl-conquistas .pc-icone { font-size:36px; display:block; margin-bottom:12px; }
-.pl-conquistas .pc-estado { display:inline-block; border:1px solid #546275; border-radius:20px; padding:3px 10px; font-size:13px; color:#cbd5e1; }
-.pl-conquistas .pc-obtida .pc-estado { color:#fde68a; border-color:#8f722e; }
-.pl-conquistas progress { width:100%; height:10px; accent-color:#d4af37; }
-.pl-conquistas .pc-aviso { border:1px solid #41516a; background:#152033; padding:16px; border-radius:12px; }
-.pl-conquistas .pc-erro { color:#fca5a5; }
-.pl-conquistas .pc-lista { list-style:none; padding:0; display:grid; gap:10px; }
-.pl-conquistas .pc-lista li { padding:14px 18px; border:1px solid #594821; border-radius:12px; background:#101827; }
-.pl-conquistas .pc-lista span { display:block; color:#a7b5c9; }
-@media(max-width:800px) { .pl-conquistas .pc-cartoes { grid-template-columns:1fr; } }
-`
 
 function validarConquistas(dados, competicaoId, utilizadorId, epocaId) {
   const inteiro = n => Number.isSafeInteger(n) && n >= 0
@@ -91,18 +68,17 @@ export default function Conquistas({ competicaoId }) {
 
   const semEpoca = dados && !dados.epoca
   const cartoes = [
-    { nome: 'Primeiro pleno', icone: '🎯', regra: 'Acerta o resultado exato de um jogo nesta época.', obtida: dados?.primeiroPleno,
+    { nome: 'Primeiro pleno', icone: 'prognosticos', regra: 'Acerta o resultado exato de um jogo nesta época.', obtida: dados?.primeiroPleno,
       detalhe: dados ? `${dados.exatos} ${dados.exatos === 1 ? 'resultado exato' : 'resultados exatos'}` : '' },
-    { nome: 'Especialista', icone: '🔥', regra: 'Consegue 10 resultados exatos na mesma época.', obtida: dados?.especialista,
+    { nome: 'Especialista', icone: 'conquistas', regra: 'Consegue 10 resultados exatos na mesma época.', obtida: dados?.especialista,
       detalhe: dados ? `${Math.min(dados.exatos, 10)} / 10 resultados exatos` : '', progresso: true },
-    { nome: 'Campeão da jornada', icone: '🏆', regra: 'Termina uma jornada concluída em primeiro por pontos e depois resultados exatos.', obtida: dados?.jornadasCampeao.length > 0,
+    { nome: 'Campeão da jornada', icone: 'liga', regra: 'Termina uma jornada concluída em primeiro por pontos e depois resultados exatos.', obtida: dados?.jornadasCampeao.length > 0,
       detalhe: dados ? `${dados.jornadasCampeao.length} ${dados.jornadasCampeao.length === 1 ? 'jornada conquistada' : 'jornadas conquistadas'}` : '' },
   ]
 
   return (
     <section className="pl-conquistas" aria-label="As minhas conquistas" aria-busy={aCarregar}>
-      <style>{estilos}</style>
-      <h3>As minhas conquistas</h3>
+      <header className="pl-dc-header"><p className="pl-dc-kicker">Sala de troféus</p><h2>As minhas conquistas</h2></header>
       <p>Cada época é um novo desafio. Acompanha as tuas medalhas e o progresso para a próxima conquista.</p>
       <div className="pc-controlos">
         {epocas.length > 0 && <label htmlFor="pc-epoca">Época oficial
@@ -111,7 +87,7 @@ export default function Conquistas({ competicaoId }) {
             {epocas.map(e => <option key={e.id} value={e.id}>{e.nome}{e.estado === 'completed' ? ' — concluída' : ''}</option>)}
           </select>
         </label>}
-        <button type="button" disabled={aCarregar || !competicaoId} onClick={() => setAtualizacao(n => n + 1)}>Atualizar</button>
+        <button type="button" disabled={aCarregar || !competicaoId} onClick={() => setAtualizacao(n => n + 1)}><IconePainel nome="atualizar" tamanho={17} /> Atualizar</button>
       </div>
       {!competicaoId && <p role="alert" className="pc-erro">É necessário identificar a competição.</p>}
       {aCarregar && <p role="status">A carregar conquistas…</p>}
@@ -123,9 +99,14 @@ export default function Conquistas({ competicaoId }) {
           : <><h3>{dados.epoca.nome}</h3>
             {dados.jogosRegistados === 0 && <p className="pc-aviso">Esta época ainda não tem jogos registados para calcular conquistas. Os totais históricos do Hall da Fama não são usados nesta secção.</p>}
           </>}
+        {!semEpoca && <section className="pc-resumo" aria-label="Progresso das conquistas">
+          <div className="pl-dc-card-heading"><div><p className="pl-dc-kicker">Coleção da época</p><h3>Medalhas desbloqueadas</h3></div><span className="pl-dc-icone"><IconePainel nome="conquistas" /></span></div>
+          <div className="pc-resumo-numero"><strong>{cartoes.filter(c => c.obtida).length}<small> / {cartoes.length}</small></strong><span>{cartoes.every(c => c.obtida) ? 'Coleção completa' : 'Continua a competir'}</span></div>
+          <progress aria-label="Medalhas desbloqueadas" value={cartoes.filter(c => c.obtida).length} max={cartoes.length} />
+        </section>}
         <div className="pc-cartoes">
           {cartoes.map(c => <article key={c.nome} className={`pc-cartao${c.obtida ? ' pc-obtida' : ''}`}>
-            <span className="pc-icone" aria-hidden="true">{c.icone}</span>
+            <div className="pc-medalha"><span className="pc-icone"><IconePainel nome={c.icone} tamanho={34} /></span>{!c.obtida && <span className="pc-cadeado"><IconePainel nome="cadeado" tamanho={15} /></span>}</div>
             <h3>{c.nome}</h3><span className="pc-estado">{semEpoca ? 'A aguardar época oficial' : c.obtida ? 'Conquistada' : 'Por conquistar'}</span>
             <p>{c.regra}</p>
             {!semEpoca && <><strong>{c.detalhe}</strong>
@@ -134,7 +115,7 @@ export default function Conquistas({ competicaoId }) {
         </div>
         {dados.jornadasCampeao.length > 0 && <div><h3>As tuas jornadas conquistadas</h3>
           <ul className="pc-lista">{dados.jornadasCampeao.map(j => <li key={j.id}>
-            <strong>🏆 {j.nome || (j.numero === null ? 'Jornada' : `Jornada ${j.numero}`)}</strong>
+            <strong><IconePainel nome="liga" tamanho={18} /> {j.nome || (j.numero === null ? 'Jornada' : `Jornada ${j.numero}`)}</strong>
             <span>{j.pontos} pontos · {j.exatos} resultados exatos{j.partilhada ? ' · Medalha partilhada' : ''}</span>
           </li>)}</ul>
         </div>}
