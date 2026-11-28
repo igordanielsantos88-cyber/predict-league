@@ -1,4 +1,5 @@
 import { lerResultadoOficial } from './resultado.ts';
+import { proporAssociacoes, validarConfirmacao } from './associacoes.js';
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import { timingSafeEqual } from 'node:crypto';
 import { lerClubesOficiais, validarCalendario } from './fixtures.ts';
@@ -100,12 +101,66 @@ Deno.serve(async req => {
     if (falhas.length) {
       console.warn('Recolha de marcadores:', falhas.map(item => item.reason instanceof Error ? item.reason.message : 'Erro de consulta'));
     }
-    return responder(200, { novos, falhas: falhas.length });
+    return responder(200, { novos, falhas: falhas.length, consultados: obtidos.length, pedidosFornecedor: marcadores.size });
   }
 
   if (typeof body?.epocaId !== 'string' || !uuid.test(body.epocaId) ||
       (!agendado && body.acao == null && typeof body.previa !== 'boolean')) {
     return responder(400, { erro: 'Época ou operação inválida.' });
+  }
+
+  if (body.acao === 'associar-manuais') {
+    // O agendador pode comparar calendários. Só uma sessão de administrador confirma associações.
+    if (agendado && body.previa !== true) {
+      return responder(403, { erro: 'Confirma a associação numa sessão de administrador.' });
+    }
+    if (!competicaoValida(body.competicao) || !Number.isInteger(body.ano) ||
+        body.ano! < 2000 || body.ano! > 2100 || typeof body.previa !== 'boolean') {
+      return responder(400, { erro: 'Escolhe a competição e o ano da época oficial.' });
+    }
+    const token = Deno.env.get('FOOTBALL_DATA_TOKEN')?.trim();
+    if (!token) return responder(503, { erro: 'Falta configurar FOOTBALL_DATA_TOKEN.' });
+    try {
+      const { data: epoca, error: erroEpoca } = await db.from('seasons').select('id').eq('id', body.epocaId).eq('status','active').maybeSingle();
+      if (erroEpoca || !epoca) return responder(409, { erro: 'Escolhe uma época ativa.' });
+      const { data: locais, error: erroLocais } = await db.from('matches')
+        .select('id,season_id,jornada_id,home_team,away_team,kickoff,status,home_score,away_score,football_data_match_id,football_data_competition')
+        .eq('season_id', body.epocaId).limit(1000);
+      if (erroLocais || !locais || locais.length >= 1000) return responder(503, { erro: 'Não foi possível verificar todos os jogos da época.' });
+      const codigo = await codigoFornecedor(body.competicao, token);
+      if (!codigo) return responder(404, { erro: 'Competição indisponível no teu plano.' });
+      const fonte = new URL(`https://api.football-data.org/v4/competitions/${codigo}/matches`);
+      fonte.searchParams.set('season', String(body.ano));
+      const resposta = await consultarFornecedor(fonte, token);
+      if (!resposta.ok) return responder(502, { erro: `Football-Data.org HTTP ${resposta.status}. Não foram feitas associações.` });
+      const oficiais = validarCalendario(await resposta.json(), body.ano!, codigo, false);
+      const {data: aliases,error: erroAliases}=await db.from('calendar_team_aliases')
+        .select('alias,official_name,ambiguous').eq('competition_code',body.competicao).limit(1000);
+      if(erroAliases || !aliases || aliases.length>=1000)return responder(503,{erro:'Não foi possível validar os nomes alternativos.'});
+      const propostas = proporAssociacoes(locais, oficiais, body.competicao, aliases);
+      if (!body.previa && !validarConfirmacao(propostas,body.ids,body.destinos)) {
+        return responder(409,{erro:'As correspondências mudaram desde a prévia. Procura novamente antes de associar.'});
+      }
+      const relatorio = [];
+      for (const p of propostas) {
+        let estado=p.estado;
+        if (p.estado==='seguro' && p.oficial && !body.previa && body.ids?.includes(p.oficial.id)) {
+          // A restrição UNIQUE (season_id, football_data_match_id) protege contra duplicados concorrentes.
+          // Só atualizar a referência, mantendo ID, horário, jornada, pontos e prognósticos.
+          const {data: alterados,error} = await db.from('matches')
+            .update({football_data_match_id:p.oficial.id,football_data_competition:body.competicao})
+            .eq('id',p.local.id).eq('season_id',body.epocaId).eq('jornada_id',p.local.jornada_id)
+            .eq('home_team',p.local.home_team).eq('away_team',p.local.away_team).eq('kickoff',p.local.kickoff)
+            .eq('status','scheduled').is('home_score',null).is('away_score',null).is('football_data_match_id',null)
+            .filter('football_data_competition',p.local.football_data_competition===null?'is':'eq',p.local.football_data_competition)
+            .select('id');
+          estado=error||alterados?.length!==1?'rever':'associado';
+        }
+        relatorio.push({jogoId:p.local.id,casa:p.local.home_team,fora:p.local.away_team,hora:p.local.kickoff,
+          oficial:p.oficial?{id:p.oficial.id,casa:p.oficial.casa,fora:p.oficial.fora,hora:p.oficial.hora}:null,estado});
+      }
+      return responder(200,{jogos:relatorio,associados:relatorio.filter(j=>j.estado==='associado').length});
+    } catch { return responder(502,{erro:'Não foi possível verificar os jogos oficiais. Atualiza a lista antes de tentar novamente.'}); }
   }
 
   if (body.acao === 'resultado') {
