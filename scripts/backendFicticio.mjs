@@ -92,6 +92,29 @@ export async function instalarBackendFicticio(contexto, papel) {
       if('p_competition_id' in params && params.p_competition_id!==competicao) return falhar('Competição incorreta: '+nome)
       if(nome==='contar_notificacoes_nao_lidas') return json(0)
       if(nome==='obter_classificacao') return json(tabela)
+
+      if(nome==='obter_duelo') {
+        const epocaHistorica='20000000-0000-4000-8000-000000000002'
+        const epocas=[{id:epoca,nome:'Época fictícia',teste:false,estado:'active'},{id:epocaHistorica,nome:'Época histórica',teste:false,estado:'completed'}]
+        const escolhida=epocas.find(e=>e.id===(params.p_season_id||epoca))
+        const participantes=tabela.filter(t=>t.user_id!==user.id).map(t=>({id:t.user_id,nome:t.jogador}))
+        const adversarioId=params.p_opponent_id||participantes[0]?.id||null
+        if(!escolhida||!participantes.some(p=>p.id===adversarioId)) return json({code:'42501',message:'Perfil indisponível'},403)
+        const jogadores=tabela.filter(t=>[user.id,adversarioId].includes(t.user_id)).map(t=>({
+          id:t.user_id,nome:t.jogador,pontos:t.pontos,pontuados:t.jogos_pontuados,exatos:t.resultados_exatos,
+          soTendencia:2,errados:t.jogos_pontuados-t.resultados_exatos-2,semPrognostico:1
+        }))
+        const pontosDe=id=>jogadores.find(j=>j.id===id)?.pontos||0
+        return json({versao:1,competicaoId:competicao,utilizadorId:user.id,adversarioId,epoca:{id:escolhida.id,nome:escolhida.nome,teste:escolhida.teste},epocas,participantes,jogadores,jornadas:[
+          {id:jornadaAnterior,numero:1,nome:'Jornada 1',jogos:6,terminados:6,concluida:true,meusPontos:pontosDe(user.id),outrosPontos:pontosDe(adversarioId)},
+          {id:jornada,numero:2,nome:'Jornada 2',jogos:3,terminados:0,concluida:false,meusPontos:0,outrosPontos:0}
+        ]})
+      }
+      if(nome==='obter_conquistas') {
+        const t=tabela.find(t=>t.user_id===user.id)
+        return json({versao:1,competicaoId:competicao,utilizadorId:user.id,epoca:{id:params.p_season_id},exatos:t.resultados_exatos,jornadasCampeao:[{id:jornadaAnterior,pontos:t.pontos}]})
+      }
+
       if(nome==='obter_meus_pontos') return json([])
       if(nome==='obter_ultima_jornada_concluida') return json({jornadaId:jornadaAnterior,numero:1,nome:'Jornada 1',pontos:5,jogos:[{acerto:'exato'}],posicaoAnterior:3,posicaoAtual:2})
       if(nome==='obter_painel_classificacao') return json({versao:1,competicaoId:competicao,utilizadorAtual:user.id,geral:tabela,porJornada:tabela,acumulada:tabela,acumuladaAnterior:tabela,jornadas,jogos:jogos.map(j=>({...j,resultado_valido:j.status==='finished'})),jornadaSelecionada:params.p_jornada_id||jornadaAnterior,ultima:jornadas[0],anterior:null})
