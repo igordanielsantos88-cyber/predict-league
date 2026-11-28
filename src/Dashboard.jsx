@@ -5,6 +5,7 @@ import InicioPainel from './InicioPainel'
 import { obterResumoInicio } from './resumoInicio'
 import { BarraPainel, SecoesPainel } from './NavegacaoPainel'
 import IconePainel from './IconePainel'
+import Administracao, { AtalhoAdministracao, secoesAdministrativas } from './Administracao'
 const JogosParticipante = lazy(() => import('./JogosParticipante'))
 const Liga = lazy(() => import('./Liga'))
 const Participantes = lazy(() => import('./Participantes'))
@@ -110,6 +111,8 @@ function Dashboard({ pedidoNotificacoes = 0, atualizarSino, naoLidasTotal, desti
     'proximo-jogo': <JogosParticipante competicaoId={competicaoId} jogoDaLigacao={alvoDoPainel} />,
     liga: <Liga competicaoId={competicaoId} jornadaInicial={destino?.tipo === 'jornada' ? destino.id : alvoDoPainel} />,
     jornadas: <Jornadas competicaoId={competicaoId} />,
+    'jornadas-por-fechar': <Jornadas competicaoId={competicaoId} soPorFecharInicial />,
+
     participantes: <Participantes competicaoId={competicaoId} />,
     estatisticas: <Estatisticas competicaoId={competicaoId} />,
     duelo: <Duelo competicaoId={competicaoId} />,
@@ -118,7 +121,10 @@ function Dashboard({ pedidoNotificacoes = 0, atualizarSino, naoLidasTotal, desti
     'hall-da-fama': <HallDaFama competicaoId={competicaoId} />,
     chat: <Chat />,
      }
-  const secaoAtual = secoes.find(s => s.id === (['prognosticos-pendentes', 'proximo-jogo'].includes(pagina) ? 'prognosticos' : pagina))
+  const idSecaoAtual = ['prognosticos-pendentes', 'proximo-jogo'].includes(pagina) ? 'prognosticos' : pagina === 'jornadas-por-fechar' ? 'jornadas' : pagina
+  const secaoAtual = secoes.find(s => s.id === idSecaoAtual)
+  const emAdministracao = pagina === 'administracao' || secoesAdministrativas.includes(idSecaoAtual)
+  const secoesJogador = secoes.filter(s => !secoesAdministrativas.includes(s.id))
   function abrir(secao, alvoId = null) {
     limparLigacao()
     setAlvoDoPainel(alvoId)
@@ -127,11 +133,11 @@ function Dashboard({ pedidoNotificacoes = 0, atualizarSino, naoLidasTotal, desti
   }
 
   const estaDisponivel = secao => Boolean(competicaoId) ||
-    ['competicoes', 'diagnostico-push', 'notificacoes'].includes(secao)
+    ['administracao', 'competicoes', 'diagnostico-push', 'notificacoes'].includes(secao)
 
   return (
     <div className="pl-dashboard">
-      {pagina !== 'inicio' && <header className="pl-header">
+      {pagina !== 'inicio' && !emAdministracao && <header className="pl-header">
         <div className="pl-logo">
           <div>
             <h1>A tua liga</h1>
@@ -148,15 +154,19 @@ function Dashboard({ pedidoNotificacoes = 0, atualizarSino, naoLidasTotal, desti
 
       {pagina === 'inicio' ? (
         <>
+          <AtalhoAdministracao abrir={abrir} />
           <InicioPainel resumo={resumo} aCarregar={aCarregarCompeticao || (Boolean(competicaoId) && aCarregarResumo)}
             erro={erroResumo} competicaoId={competicaoId} abrir={abrir} atualizacao={atualizacao} atualizar={atualizarInicio} />
-          <SecoesPainel secoes={secoes} abrir={abrir} estaDisponivel={estaDisponivel} />
+          <SecoesPainel secoes={secoesJogador} abrir={abrir} estaDisponivel={estaDisponivel} />
         </>
       ) : pagina === 'mais' ? (
-        <SecoesPainel secoes={secoes} abrir={abrir} estaDisponivel={estaDisponivel} outras />
+        <><AtalhoAdministracao abrir={abrir} /><SecoesPainel secoes={secoesJogador} abrir={abrir} estaDisponivel={estaDisponivel} outras /></>
+      ) : pagina === 'administracao' ? (
+        <Administracao competicaoId={competicaoId} abrir={abrir} estaDisponivel={estaDisponivel} />
       ) : (
-        <main className={`pl-content${secaoAtual?.id === 'prognosticos' ? ' pl-content-jogos' : pagina === 'liga' ? ' pl-content-liga' : pagina === 'estatisticas' ? ' pl-content-estatisticas' : ['duelo', 'conquistas'].includes(pagina) ? ' pl-content-dc' : pagina === 'chat' ? ' pl-content-chat' : ''}`}>
-          {!['liga', 'estatisticas', 'duelo', 'conquistas', 'chat'].includes(pagina) && secaoAtual?.id !== 'prognosticos' && <h2 className="pl-content-title">
+        <main className={`pl-content${emAdministracao ? ' pl-content-admin' : secaoAtual?.id === 'prognosticos' ? ' pl-content-jogos' : pagina === 'liga' ? ' pl-content-liga' : pagina === 'estatisticas' ? ' pl-content-estatisticas' : ['duelo', 'conquistas'].includes(pagina) ? ' pl-content-dc' : pagina === 'chat' ? ' pl-content-chat' : ''}`}>
+          {emAdministracao && <button type="button" className="pl-back pl-admin-voltar" onClick={() => abrir('administracao')}><IconePainel nome="voltar" tamanho={18} /> Centro de gestão</button>}
+          {!emAdministracao && !['liga', 'estatisticas', 'duelo', 'conquistas', 'chat'].includes(pagina) && secaoAtual?.id !== 'prognosticos' && <h2 className="pl-content-title">
             <IconePainel nome={secaoAtual?.id} tamanho={24} /> {secaoAtual?.nome}
           </h2>}
           {estaDisponivel(pagina)

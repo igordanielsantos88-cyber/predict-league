@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
+import IconePainel from './IconePainel'
 
 const estilos = `
   .pl-participantes {
@@ -362,7 +363,7 @@ function Participantes({ competicaoId }) {
           }
         >
           {pendente
-            ? '⏳ Aguarda aprovação'
+            ? 'Aguarda aprovação'
             : '✓ Participante aprovado'}
         </div>
 
@@ -388,9 +389,8 @@ function Participantes({ competicaoId }) {
     <div className="pl-participantes">
       <style>{estilos}</style>
 
-      <h2 className="pl-participantes-titulo">
-        👥 Gerir Participantes
-      </h2>
+      <p className="pl-admin-kicker">Comunidade</p>
+      <h2 className="pl-participantes-titulo">Gerir participantes</h2>
 
       <p className="pl-participantes-subtitulo">
         Consulta os jogadores inscritos na competição ativa
@@ -425,7 +425,7 @@ function Participantes({ competicaoId }) {
         >
           {aCarregar
             ? 'A atualizar...'
-            : '🔄 Atualizar lista'}
+            : 'Atualizar lista'}
         </button>
       </div>
 
@@ -443,7 +443,7 @@ function Participantes({ competicaoId }) {
         <>
           <section className="pl-participantes-seccao">
             <h3 className="pl-participantes-seccao-titulo">
-              ⏳ Pedidos pendentes
+              <IconePainel nome="relogio" tamanho={19} /> Pedidos pendentes
               <span className="pl-participantes-contador">
                 {pendentes.length}
               </span>
@@ -462,7 +462,7 @@ function Participantes({ competicaoId }) {
 
           <section className="pl-participantes-seccao">
             <h3 className="pl-participantes-seccao-titulo">
-              ✅ Participantes aprovados
+              <IconePainel nome="visto" tamanho={19} /> Participantes aprovados
               <span className="pl-participantes-contador">
                 {aprovados.length}
               </span>

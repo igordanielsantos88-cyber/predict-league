@@ -56,6 +56,7 @@ export default function DiagnosticoPush() {
   return (
     <section className="pl-push-diagnostico" aria-label="Estado dos envios push" aria-busy={aCarregar}>
       <style>{estilos}</style>
+      <p className="pl-admin-kicker">Sistema de notificações</p><h2>Diagnóstico push</h2>
       <button type="button" className="pl-back" disabled={aCarregar}
         onClick={() => setPedido(atual => atual + 1)}>Atualizar diagnóstico</button>
       {aCarregar && <p role="status">A carregar diagnóstico…</p>}

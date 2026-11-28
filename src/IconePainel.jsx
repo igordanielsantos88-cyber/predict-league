@@ -24,6 +24,7 @@ const formas = {
   'mais-golo': <><path d="M5 12h14M12 5v14" /></>,
   cadeado: <><rect x="5" y="10" width="14" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3M12 14v3" /></>,
   enviar: <><path d="m22 2-7 20-4-9-9-4 20-7ZM22 2 11 13" /></>,
+  administracao: <><path d="M12 3 3.5 6.5v5c0 4.5 3.5 7.5 8.5 9.5 5-2 8.5-5 8.5-9.5v-5L12 3ZM8 12l3 3 5-6" /></>,
   voltar: <><path d="m14 6-6 6 6 6M8 12h13" /></>,
 }
 export default function IconePainel({ nome, tamanho = 22 }) {

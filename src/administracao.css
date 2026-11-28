@@ -1,0 +1,70 @@
+/* Centro de gestão: carregado apenas pelo dashboard administrativo. */
+.pl-admin,.pl-content-admin{color:var(--pl-texto);font-family:var(--pl-fonte);text-align:left;min-width:0}
+.pl-content.pl-content-admin{padding:0;border:0;background:transparent}
+.pl-admin-atalho{display:flex;align-items:center;width:100%;gap:12px;padding:13px 15px;margin-bottom:20px;text-align:left;border:1px solid #6d5933;border-radius:14px;background:linear-gradient(120deg,#30291e,var(--pl-superficie) 80%);color:var(--pl-texto);font:inherit;cursor:pointer}
+.pl-admin-atalho:hover{border-color:var(--pl-ouro)}
+.pl-admin-atalho-texto{display:grid;flex:1;gap:3px;min-width:0}
+.pl-admin-atalho-texto strong{font-size:15px}
+.pl-admin-atalho-texto small{font-size:11px;color:var(--pl-secundario)}
+.pl-admin-atalho>.pl-icon{color:var(--pl-ouro)}
+.pl-admin-icone{display:grid;place-items:center;width:42px;height:42px;flex:0 0 auto;background:var(--pl-ouro-suave);color:var(--pl-ouro);border-radius:11px}
+.pl-admin-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+.pl-admin-header h1,.pl-content-admin h2{color:var(--pl-texto);font-size:clamp(26px,4vw,36px);font-weight:800;letter-spacing:-.04em;margin:3px 0 6px}
+.pl-admin-kicker{color:var(--pl-ouro);font-size:11px;font-weight:750;letter-spacing:.095em;text-transform:uppercase;margin:0 0 5px}
+.pl-admin-header p:last-child,.pl-admin-nota{color:var(--pl-secundario);font-size:12px;line-height:1.55}
+.pl-admin-contexto{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:11px 13px;background:var(--pl-superficie);border:1px solid var(--pl-borda);border-radius:11px;margin-bottom:20px}
+.pl-admin-contexto>span{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700}
+.pl-admin-contexto .pl-icon{color:var(--pl-ouro)}
+.pl-admin-contexto small{color:var(--pl-secundario);font-size:11px}
+.pl-admin h2{font-size:clamp(19px,2.7vw,23px);font-weight:780;letter-spacing:-.025em;margin:0 0 12px}
+.pl-admin-metricas{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin-bottom:14px}
+.pl-admin-metrica{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0;background:var(--pl-superficie);border:1px solid var(--pl-borda);border-radius:16px;padding:clamp(13px,2vw,20px)}
+.pl-admin-metrica-topo{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;flex-wrap:wrap}
+.pl-admin-estado{display:inline-flex;align-items:center;padding:4px 7px;border-radius:6px;background:#263449;color:var(--pl-secundario);font-size:10px;font-weight:700;line-height:1.3}
+.pl-admin-estado.atencao{background:#463719;color:#ffe1a0}
+.pl-admin-estado.ok{background:#193630;color:#a7f3d0}
+.pl-admin-valor{font-size:clamp(29px,4vw,40px);font-weight:800;color:var(--pl-ouro);font-variant-numeric:tabular-nums;line-height:1.2}
+.pl-admin-metrica h3{margin:0;color:var(--pl-texto);font-size:16px;font-weight:750;line-height:1.3}
+.pl-admin-metrica p{color:var(--pl-secundario);font-size:12px;line-height:1.5;margin:0 0 8px}
+.pl-admin-link{display:flex;justify-content:space-between;align-items:center;gap:6px;width:100%;min-height:44px;margin-top:auto;padding:9px 10px;border:1px solid var(--pl-borda);background:#101927;border-radius:10px;color:var(--pl-texto);font:650 12px/1.3 var(--pl-fonte);cursor:pointer;text-align:left}
+.pl-admin-link:hover:not(:disabled),.pl-admin-ferramenta:hover:not(:disabled){border-color:var(--pl-ouro);color:var(--pl-ouro)}
+.pl-admin button:disabled,.pl-content-admin button:disabled{opacity:.55;cursor:not-allowed}
+.pl-admin-ferramentas{margin:22px 0}
+.pl-admin-ferramentas>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pl-admin-ferramenta{display:flex;align-items:center;gap:10px;min-width:0;min-height:90px;padding:14px;background:var(--pl-superficie);color:var(--pl-texto);border:1px solid var(--pl-borda);border-radius:14px;cursor:pointer;text-align:left;font:inherit}
+.pl-admin-ferramenta>span:nth-child(2){flex:1;min-width:0;display:grid;gap:4px}
+.pl-admin-ferramenta strong{font-size:14px;font-weight:750}
+.pl-admin-ferramenta small{color:var(--pl-secundario);font-size:11px;line-height:1.5}
+.pl-admin-voltar{margin-bottom:18px}
+.pl-admin-painel,.pl-content-admin .pl-push-diagnostico{background:var(--pl-superficie);border:1px solid var(--pl-borda);border-radius:16px;padding:clamp(14px,2.4vw,22px);margin:14px 0}
+.pl-admin-competicoes h3{font-size:18px;color:var(--pl-texto);margin:0 0 12px}
+.pl-admin-competicoes h4{font-size:14px;margin:16px 0 8px}
+.pl-admin-form{display:grid;gap:12px}
+.pl-admin-form label{display:grid;gap:5px;color:var(--pl-secundario);font-size:12px;font-weight:650;min-width:0}
+.pl-admin-form input,.pl-admin-form textarea{width:100%;min-height:44px;padding:10px 12px;background:var(--pl-fundo);color:var(--pl-texto);border:1px solid var(--pl-borda);border-radius:10px;font:16px/1.4 var(--pl-fonte)}
+.pl-admin-form textarea{resize:vertical}
+.pl-admin-form .pl-gold-button{justify-self:start}
+.pl-admin-form-inline{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.pl-admin-competicao-topo{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.pl-admin-competicao-topo h3{margin:0;overflow-wrap:anywhere}
+.pl-admin-epocas{list-style:none;padding:0;margin:0 0 14px}
+.pl-admin-epocas li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--pl-borda);font-size:13px}
+.pl-admin-erro,.pl-admin-sucesso{padding:12px;border-radius:10px;margin-bottom:12px;font-size:13px}
+.pl-admin-erro{color:var(--pl-erro);border:1px solid #6b3b40;background:#302129}
+.pl-admin-sucesso{color:var(--pl-sucesso);border:1px solid #35654e;background:#193630}
+.pl-content-admin .pl-participantes,.pl-content-admin .pl-jornadas{font-family:var(--pl-fonte);text-align:left}
+.pl-content-admin .pl-participantes .pl-participantes-titulo,.pl-content-admin .pl-jornadas h2{color:var(--pl-texto);font-size:clamp(26px,4vw,36px);letter-spacing:-.04em;margin:3px 0 6px}
+.pl-content-admin .pl-participantes .pl-participantes-resumo-card,.pl-content-admin .pl-participantes .pl-participantes-cartao,.pl-content-admin .pl-jornadas .pl-jornadas-painel,.pl-content-admin .pl-jornadas .pl-jornadas-cartao,.pl-content-admin .pl-jornadas .pl-jornadas-jogo{background:var(--pl-superficie);border:1px solid var(--pl-borda);border-radius:var(--pl-raio-cartao)}
+.pl-content-admin .pl-jornadas .pl-jornadas-cabecalho{background:var(--pl-superficie-elevada);border-color:var(--pl-borda)}
+.pl-content-admin .pl-jornadas .pl-jornadas-painel h3,.pl-content-admin .pl-jornadas .pl-jornadas-cabecalho h3{color:var(--pl-texto)}
+.pl-content-admin .pl-jornadas .pl-jornadas-input,.pl-content-admin .pl-jornadas .pl-jornadas-form-extra,.pl-content-admin .pl-jornadas .pl-jornadas-resultado{background:var(--pl-fundo);border-color:var(--pl-borda)}
+.pl-content-admin .pl-jornadas .pl-jornadas-input{min-height:44px;font-size:16px}
+.pl-content-admin .pl-participantes .pl-participantes-cartao.pendente{border-color:#806737;background:#25251f}
+.pl-content-admin .pl-participantes .pl-participantes-avatar{background:#514021;color:var(--pl-ouro)}
+.pl-content-admin .pl-participantes .pl-participantes-botao,.pl-content-admin .pl-jornadas .pl-jornadas-botao{background:var(--pl-ouro);color:var(--pl-sobre-ouro);min-height:44px;transform:none;box-shadow:none}
+.pl-content-admin .pl-jornadas .pl-jornadas-botao-secundario{background:#101927;color:var(--pl-texto);border-color:var(--pl-borda);min-height:44px}
+.pl-content-admin .pl-jornadas .pl-jornadas-botao-secundario[aria-pressed=true]{background:var(--pl-ouro);color:var(--pl-sobre-ouro)}
+.pl-content-admin .pl-participantes .pl-participantes-vazio{background:var(--pl-superficie);border-color:var(--pl-borda)}
+.pl-content-admin .pl-push-diagnostico .pl-push-estados div{background:#101927;border-color:var(--pl-borda)}
+.pl-content-admin .pl-push-diagnostico>p{margin-top:12px}
+@media(max-width:760px){.pl-admin-header{align-items:flex-start}.pl-admin-header .pl-refresh{font-size:11px;gap:5px;padding:8px}.pl-admin-metricas{grid-template-columns:1fr;gap:9px}.pl-admin-metrica{display:grid;grid-template-columns:52px minmax(0,1fr);gap:5px 11px}.pl-admin-metrica-topo{grid-column:1/-1}.pl-admin-valor{grid-row:2/4;align-self:start}.pl-admin-metrica h3,.pl-admin-metrica p{grid-column:2}.pl-admin-link{grid-column:1/-1}.pl-admin-ferramentas>div{grid-template-columns:1fr;gap:8px}.pl-admin-ferramenta{min-height:75px}.pl-admin-form-inline{grid-template-columns:1fr}.pl-admin-atalho{margin-bottom:16px}.pl-content-admin .pl-participantes .pl-participantes-resumo-card{padding:12px 6px;min-width:0;overflow-wrap:anywhere}}
