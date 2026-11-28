@@ -34,6 +34,10 @@
 .pl-liga-podio-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); align-items: end; gap: 7px; margin-top: 20px; }
 .pl-liga-podio-grid.quantidade-1 { grid-template-columns: minmax(0,1fr); max-width: 220px; margin-inline: auto; }
 .pl-liga-podio-grid.quantidade-2 { grid-template-columns: repeat(2,minmax(0,1fr)); }
+/* Leitura em ordem de classificação; disposição visual clássica 2.º, 1.º, 3.º. */
+.pl-liga-podio-grid.quantidade-3 .lugar-1 { grid-column: 2; grid-row: 1; }
+.pl-liga-podio-grid.quantidade-3 .lugar-2 { grid-column: 1; grid-row: 1; }
+.pl-liga-podio-grid.quantidade-3 .lugar-3 { grid-column: 3; grid-row: 1; }
 .pl-liga-podio-jogador { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 7px; min-width: 0; min-height: 160px; padding: 12px 5px; border: 1px solid var(--pl-borda); border-radius: 14px; background: #101927; text-align: center; }
 .pl-liga-podio-jogador.lugar-1 { background: linear-gradient(160deg,#493c24,#172235 80%); border-color: #806737; padding-top: 20px; min-height: 188px; }
 .pl-liga-podio-jogador.lugar-2 { border-color: #4a5b71; }
