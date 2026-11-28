@@ -139,3 +139,10 @@
   .pl-liga-jogador .pl-liga-avatar { display: none; }
   .pl-dashboard .pl-liga .pl-liga-tabela :is(th,td) { padding-inline: 4px; }
 }
+/* Perfis da liga: ligações acessíveis sem modificar a tabela. */
+.pl-liga-podio-jogador { cursor:pointer; font-family:inherit; width:100%; color:var(--pl-texto); }
+.pl-liga-podio-jogador:hover { border-color:var(--pl-ouro); }
+.pl-liga-perfil-link { width:100%; min-width:0; min-height:44px; text-align:left; color:inherit; background:none; padding:0; border:0; cursor:pointer; font:inherit; }
+.pl-liga-perfil-link > .pl-icon { color:var(--pl-ouro); flex-shrink:0; margin-left:auto; }
+.pl-liga-perfil-link:hover .pl-liga-jogador-nome { color:var(--pl-ouro); text-decoration:underline; }
+@media (max-width:380px) { .pl-liga-perfil-link > .pl-icon { display:none; } }

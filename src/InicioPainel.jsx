@@ -186,6 +186,7 @@ export default function InicioPainel({ resumo, aCarregar, erro, competicaoId, ab
         </button>
       </header>
       {erro && <p className="pl-home-error" role="alert">Não foi possível atualizar o resumo. Tenta novamente.</p>}
+      <button type="button" className="pl-home-perfil" disabled={!competicaoId} onClick={() => abrir('perfil')}><span className="pl-home-icon"><IconePainel nome="perfil" tamanho={23} /></span><span><strong>O meu perfil</strong><small>Estatísticas, medalhas e recordes</small></span><IconePainel nome="avancar" tamanho={18} /></button>
       <div className="pl-home-grid">
         <section className="pl-home-card pl-home-hero" aria-labelledby="pl-home-jogo" aria-busy={aCarregar}>
           <div className="pl-home-card-heading">

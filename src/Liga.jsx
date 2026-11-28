@@ -69,7 +69,7 @@ function textoDiferenca(pontos) {
   return pontos === null ? '—' : pontos === 0 ? 'Empate em pontos' : `${formatoNumero.format(pontos)} ${pontos === 1 ? 'pt' : 'pts'}`
 }
 
-function Podio({ jogadores, utilizadorAtual, tipo }) {
+function Podio({ jogadores, utilizadorAtual, tipo, abrirPerfil }) {
   const primeiros = jogadores.slice(0, 3)
   // Uma classificação ainda sem pontos não tem um pódio significativo.
   if (!primeiros.some(jogador => Number(jogador.pontos) > 0)) return null
@@ -84,16 +84,16 @@ function Podio({ jogadores, utilizadorAtual, tipo }) {
       </div>
       <div className={`pl-liga-podio-grid quantidade-${primeiros.length}`}>
         {primeiros.map((jogador, indice) => (
-          <div className={`pl-liga-podio-jogador lugar-${indice + 1} ${jogador.user_id === utilizadorAtual ? 'sou-eu' : ''}`} key={jogador.user_id}>
+          <button type="button" className={`pl-liga-podio-jogador lugar-${indice + 1} ${jogador.user_id === utilizadorAtual ? 'sou-eu' : ''}`} key={jogador.user_id} aria-label={`Ver perfil de ${jogador.jogador}`} onClick={() => abrirPerfil(jogador.user_id)}>
             <span className="pl-liga-podio-posicao">{indice + 1}.º</span>
             <AvatarJogador nome={jogador.jogador} />
             <strong className="pl-liga-podio-nome">{jogador.jogador}</strong>
             <span className="pl-liga-podio-pontos">{formatoNumero.format(jogador.pontos)} <small>pts</small></span>
             <span className="pl-liga-podio-exatos">{jogador.resultados_exatos} exatos{jogador.user_id === utilizadorAtual ? ' · Tu' : ''}</span>
-          </div>
+          </button>
         ))}
       </div>
-      <p className="pl-liga-podio-nota">Ordem da tabela, incluindo os critérios de desempate existentes.</p>
+      <p className="pl-liga-podio-nota">Seleciona um jogador para consultar o seu perfil. Ordem da tabela, incluindo os critérios de desempate existentes.</p>
     </section>
   )
 }
@@ -220,7 +220,7 @@ function ResumoJornada({ competicaoId, jornadaId, nome }) {
   )
 }
 
-function Liga({ competicaoId, jornadaInicial }) {
+function Liga({ competicaoId, jornadaInicial, abrirPerfil }) {
   const [tipoClassificacao, setTipoClassificacao] = useState(jornadaInicial ? 'jornada' : 'geral')
   const [selecao, setSelecao] = useState({ competicaoId: null, id: '' })
   const [recarregar, setRecarregar] = useState(0)
@@ -463,7 +463,7 @@ function Liga({ competicaoId, jornadaInicial }) {
         (tipoClassificacao !== 'jornada' || jornadaSelecionada) && (
           <>
             <div className="pl-liga-destaques">
-              <Podio jogadores={classificacaoVisivel} utilizadorAtual={utilizadorAtual} tipo={tipoClassificacao} />
+              <Podio jogadores={classificacaoVisivel} utilizadorAtual={utilizadorAtual} tipo={tipoClassificacao} abrirPerfil={abrirPerfil} />
               <MinhaClassificacao jogadores={classificacaoVisivel} indice={minhaPosicaoVisivel} movimentos={movimentosParaMostrar} tipo={tipoClassificacao} />
             </div>
 
@@ -543,13 +543,14 @@ function Liga({ competicaoId, jornadaInicial }) {
                           </td>
 
                           <td>
-                            <div className="pl-liga-jogador">
+                            <button type="button" className="pl-liga-jogador pl-liga-perfil-link" aria-label={`Ver perfil de ${jogador.jogador}`} onClick={() => abrirPerfil(jogador.user_id)}>
                               <AvatarJogador nome={jogador.jogador} />
                               <div className="pl-liga-jogador-info">
                                 <span className="pl-liga-jogador-nome">{jogador.jogador}</span>{souEu && <span className="pl-liga-eu-etiqueta">Tu</span>}
                                 <small className="pl-liga-detalhe-movel">{jogador.jogos_pontuados} jogos · {calcularPrecisao(jogador)} precisão</small>
                               </div>
-                            </div>
+                              <IconePainel nome="avancar" tamanho={13} />
+                            </button>
                           </td>
 
                           <td className="pl-liga-coluna-extra">{jogador.jogos_pontuados}</td>

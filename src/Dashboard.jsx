@@ -8,6 +8,7 @@ import IconePainel from './IconePainel'
 import Administracao, { AtalhoAdministracao, secoesAdministrativas } from './Administracao'
 const JogosParticipante = lazy(() => import('./JogosParticipante'))
 const Liga = lazy(() => import('./Liga'))
+const PerfilJogador = lazy(() => import('./PerfilJogador'))
 const Participantes = lazy(() => import('./Participantes'))
 const Jornadas = lazy(() => import('./Jornadas'))
 const HallDaFama = lazy(() => import('./HallDaFama'))
@@ -23,6 +24,7 @@ const secoes = [
   { id: 'competicoes', nome: 'Gerir Competições', descricao: 'Cria e gere as competições' },
   { id: 'prognosticos', nome: 'Prognósticos', descricao: 'Consulta os jogos e faz os teus palpites' },
   { id: 'liga', nome: 'Classificação', descricao: 'Acompanha a tabela da competição' },
+  { id: 'perfil', nome: 'O meu perfil', descricao: 'O teu desempenho, medalhas e histórico' },
   { id: 'jornadas', nome: 'Jornadas', descricao: 'Gere as jornadas e os jogos' },
   { id: 'participantes', nome: 'Participantes', descricao: 'Consulta e aprova participantes' },
   { id: 'notificacoes', nome: 'Notificações', descricao: 'Consulta os teus avisos de jogos, resultados e lembretes' },
@@ -109,13 +111,14 @@ function Dashboard({ pedidoNotificacoes = 0, atualizarSino, naoLidasTotal, desti
     prognosticos: <JogosParticipante competicaoId={competicaoId} jogoDaLigacao={destino?.tipo === 'jogo' ? destino.id : null} />,
     'prognosticos-pendentes': <JogosParticipante competicaoId={competicaoId} filtroInicial="por-prognosticar" />,
     'proximo-jogo': <JogosParticipante competicaoId={competicaoId} jogoDaLigacao={alvoDoPainel} />,
-    liga: <Liga competicaoId={competicaoId} jornadaInicial={destino?.tipo === 'jornada' ? destino.id : alvoDoPainel} />,
+    liga: <Liga competicaoId={competicaoId} jornadaInicial={destino?.tipo === 'jornada' ? destino.id : alvoDoPainel} abrirPerfil={id => abrir('perfil', id)} />,
+    perfil: <PerfilJogador key={competicaoId + ':' + (alvoDoPainel || 'eu')} competicaoId={competicaoId} jogadorInicial={alvoDoPainel} abrir={abrir} />,
     jornadas: <Jornadas competicaoId={competicaoId} />,
     'jornadas-por-fechar': <Jornadas competicaoId={competicaoId} soPorFecharInicial />,
 
     participantes: <Participantes competicaoId={competicaoId} />,
     estatisticas: <Estatisticas competicaoId={competicaoId} />,
-    duelo: <Duelo competicaoId={competicaoId} />,
+    duelo: <Duelo key={JSON.stringify(alvoDoPainel)} competicaoId={competicaoId} adversarioInicial={typeof alvoDoPainel === 'object' ? alvoDoPainel?.jogadorId : alvoDoPainel} epocaInicial={alvoDoPainel?.epocaId} />,
     conquistas: <Conquistas competicaoId={competicaoId} />,
     notificacoes: <Notificacoes atualizarSino={atualizarSino} naoLidasTotal={naoLidasTotal} />,
     'hall-da-fama': <HallDaFama competicaoId={competicaoId} />,
@@ -164,9 +167,9 @@ function Dashboard({ pedidoNotificacoes = 0, atualizarSino, naoLidasTotal, desti
       ) : pagina === 'administracao' ? (
         <Administracao competicaoId={competicaoId} abrir={abrir} estaDisponivel={estaDisponivel} />
       ) : (
-        <main className={`pl-content${emAdministracao ? ' pl-content-admin' : secaoAtual?.id === 'prognosticos' ? ' pl-content-jogos' : pagina === 'liga' ? ' pl-content-liga' : pagina === 'estatisticas' ? ' pl-content-estatisticas' : ['duelo', 'conquistas'].includes(pagina) ? ' pl-content-dc' : pagina === 'chat' ? ' pl-content-chat' : ''}`}>
+        <main className={`pl-content${emAdministracao ? ' pl-content-admin' : secaoAtual?.id === 'prognosticos' ? ' pl-content-jogos' : pagina === 'liga' ? ' pl-content-liga' : pagina === 'perfil' ? ' pl-content-perfil' : pagina === 'estatisticas' ? ' pl-content-estatisticas' : ['duelo', 'conquistas'].includes(pagina) ? ' pl-content-dc' : pagina === 'chat' ? ' pl-content-chat' : ''}`}>
           {emAdministracao && <button type="button" className="pl-back pl-admin-voltar" onClick={() => abrir('administracao')}><IconePainel nome="voltar" tamanho={18} /> Centro de gestão</button>}
-          {!emAdministracao && !['liga', 'estatisticas', 'duelo', 'conquistas', 'chat'].includes(pagina) && secaoAtual?.id !== 'prognosticos' && <h2 className="pl-content-title">
+          {!emAdministracao && !['liga', 'perfil', 'estatisticas', 'duelo', 'conquistas', 'chat'].includes(pagina) && secaoAtual?.id !== 'prognosticos' && <h2 className="pl-content-title">
             <IconePainel nome={secaoAtual?.id} tamanho={24} /> {secaoAtual?.nome}
           </h2>}
           {estaDisponivel(pagina)

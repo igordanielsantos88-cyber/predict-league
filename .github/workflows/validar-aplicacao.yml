@@ -112,3 +112,16 @@ jobs:
             printf '\nCOMMIT;\n'
             cat tests/sql/prognosticos_seguranca.sql
           } | docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d predict_test
+      - name: Validar perfis completos em base descartável separada
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+        run: |
+          set -euo pipefail
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres predict_profiles_test
+          {
+            cat tests/sql/fixture_perfis.sql
+            printf '\nBEGIN;\n'
+            cat supabase/migrations/20261128181736_perfis_completos_jogadores.sql
+            printf '\nCOMMIT;\n'
+            cat tests/sql/perfis_completos.sql
+          } | docker exec -i "$POSTGRES_CONTAINER" psql -v ON_ERROR_STOP=1 -U postgres -d predict_profiles_test

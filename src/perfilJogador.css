@@ -1,0 +1,146 @@
+.pl-content-perfil{padding:clamp(10px,2.4vw,24px);background:transparent;border:0}
+.pl-perfil{display:grid;gap:16px;text-align:left;min-width:0}
+.pl-perfil-header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.pl-perfil-header h2{font-size:clamp(24px,4vw,32px);margin:0 0 5px;font-weight:800}
+.pl-perfil-header p:not(.pl-perfil-kicker),.pl-perfil-identidade-texto>p:not(.pl-perfil-kicker){color:var(--pl-secundario);font-size:13px;overflow-wrap:anywhere}
+.pl-perfil-kicker{color:var(--pl-ouro);text-transform:uppercase;font-size:10px;font-weight:760;letter-spacing:.12em;margin:0 0 6px}
+.pl-perfil-botao,.pl-perfil-botao-destaque,.pl-perfil-link{display:inline-flex;align-items:center;justify-content:center;gap:7px;font:700 13px/1.35 var(--pl-fonte);min-height:44px;cursor:pointer;padding:10px 13px;border-radius:11px}
+.pl-perfil-botao{background:var(--pl-superficie-elevada);color:var(--pl-texto);border:1px solid var(--pl-borda)}
+.pl-perfil-botao-destaque{background:var(--pl-ouro);color:var(--pl-sobre-ouro);border:1px solid var(--pl-ouro)}
+.pl-perfil-link{justify-self:start;justify-content:flex-start;color:var(--pl-ouro);background:transparent;border:0;padding:0;min-height:36px}
+.pl-perfil button:disabled{opacity:.5;cursor:not-allowed}
+.pl-perfil-controlos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.pl-perfil-controlos label{display:grid;gap:5px;min-width:0;font-size:12px;color:var(--pl-secundario);font-weight:650}
+.pl-perfil-controlos select{box-sizing:border-box;width:100%;min-width:0;min-height:44px;font-size:16px;background:var(--pl-superficie);color:var(--pl-texto);border:1px solid var(--pl-borda);border-radius:10px;padding:9px 10px}
+.pl-perfil-hero,.pl-perfil-card{box-sizing:border-box;min-width:0;padding:clamp(16px,3vw,26px);border:1px solid var(--pl-borda);border-radius:var(--pl-raio-cartao);background:var(--pl-superficie)}
+.pl-perfil-hero{background:radial-gradient(ellipse at 92% 0%,#3b3426 0%,transparent 55%),linear-gradient(145deg,#192638,#111b29)}
+.pl-perfil-identidade{display:flex;align-items:center;gap:16px;min-width:0}
+.pl-perfil-avatar{flex:0 0 auto;display:grid;place-items:center;width:76px;height:76px;border-radius:24px;font-size:28px;font-weight:800;color:#d5e5f9;background:#344d69;border:1px solid #58738e}
+.pl-perfil-avatar.meu{color:#ffdf91;background:#5b4725;border-color:#997638}
+.pl-perfil-identidade-texto{min-width:0}
+.pl-perfil-identidade h3{font-size:clamp(22px,4vw,32px);line-height:1.12;color:var(--pl-texto);overflow-wrap:anywhere;margin:0 0 5px;letter-spacing:-.03em}
+.pl-perfil-posicao{display:inline-flex;align-items:center;gap:5px;margin-top:9px;color:var(--pl-ouro);font-size:12px;font-weight:700}
+.pl-perfil-numeros{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:22px}
+.pl-perfil-numero{display:grid;gap:3px;align-content:start;min-width:0;padding:12px;background:#0b1421a8;border:1px solid #334255;border-radius:12px}
+.pl-perfil-numero .pl-icon{color:var(--pl-ouro);margin-bottom:4px}
+.pl-perfil-numero strong{font-variant-numeric:tabular-nums;color:var(--pl-texto);font-size:clamp(22px,3.8vw,32px);line-height:1.15;letter-spacing:-.045em;overflow-wrap:anywhere}
+.pl-perfil-numero span{font-size:11px;line-height:1.35;color:var(--pl-secundario);overflow-wrap:anywhere}
+.pl-perfil-acoes{display:flex;flex-wrap:wrap;gap:9px;margin-top:17px}
+.pl-perfil-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-items:start}
+.pl-perfil-card h3{font-size:20px;letter-spacing:-.025em;margin:0 0 15px;color:var(--pl-texto)}
+.pl-perfil-card h4{margin:0;font-size:13px;color:var(--pl-texto);overflow-wrap:anywhere}
+.pl-perfil-taxa{display:flex;flex-wrap:wrap;align-items:baseline;gap:9px;margin:4px 0 12px}
+.pl-perfil-taxa strong{font-size:34px;letter-spacing:-.04em;font-weight:800;line-height:1.2;color:var(--pl-ouro)}
+.pl-perfil-taxa span{font-size:12px;color:var(--pl-secundario)}
+.pl-perfil-distribuicao{height:11px;border-radius:7px;background:#2b3a4e;display:flex;overflow:hidden}
+.pl-perfil-distribuicao span.exato,.pl-perfil-ponto.exato{background:#e8c76a}
+.pl-perfil-distribuicao span.tendencia,.pl-perfil-ponto.tendencia{background:#75c6ad}
+.pl-perfil-distribuicao span.errado,.pl-perfil-ponto.errado{background:#71839d}
+.pl-perfil-legenda{display:grid;gap:9px;margin-top:16px}
+.pl-perfil-legenda>div{display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:9px;color:var(--pl-secundario);font-size:13px}
+.pl-perfil-legenda strong{color:var(--pl-texto)}
+.pl-perfil-ponto{width:9px;height:9px;border-radius:50%}
+.pl-perfil-presenca{border-top:1px solid var(--pl-borda);margin-top:18px;padding-top:14px}
+.pl-perfil-presenca>div{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:12px;color:var(--pl-secundario)}
+.pl-perfil-presenca strong{color:var(--pl-texto);white-space:nowrap}
+.pl-perfil-presenca progress{width:100%;height:7px;margin:10px 0 4px;accent-color:var(--pl-ouro)}
+.pl-perfil-medalhas{display:grid;gap:9px;margin-bottom:10px}
+.pl-perfil-medalha{display:grid;grid-template-columns:44px minmax(0,1fr) 18px;align-items:center;gap:11px;border:1px solid var(--pl-borda);background:#111a28;border-radius:12px;padding:11px}
+.pl-perfil-medalha.obtida{border-color:#665634;background:linear-gradient(110deg,#332b1c,#172235)}
+.pl-perfil-medalha-icone{display:grid;place-items:center;width:44px;height:44px;background:var(--pl-superficie-elevada);border-radius:13px;color:var(--pl-secundario)}
+.pl-perfil-medalha.obtida .pl-perfil-medalha-icone{background:#624d28;color:#ffdf91}
+.pl-perfil-medalha p{font-size:11px;color:var(--pl-secundario);margin-top:4px;overflow-wrap:anywhere}
+.pl-perfil-medalha-estado{color:var(--pl-secundario)}
+.pl-perfil-medalha.obtida .pl-perfil-medalha-estado{color:var(--pl-ouro)}
+.pl-perfil-recorde{display:flex;align-items:center;gap:10px;margin-bottom:15px;background:#332b1c;border:1px solid #665634;padding:13px;border-radius:11px;color:var(--pl-ouro)}
+.pl-perfil-recorde>div{flex:1;min-width:0;display:grid;gap:2px}
+.pl-perfil-recorde strong{font-size:13px}
+.pl-perfil-recorde span{color:var(--pl-secundario);font-size:12px;overflow-wrap:anywhere}
+.pl-perfil-recorde b{font-size:23px;white-space:nowrap}
+.pl-perfil-recorde small{font-size:11px;font-weight:500}
+.pl-perfil-rondas{display:grid;gap:11px;list-style:none;padding:0;margin:0 0 15px}
+.pl-perfil-rondas li{display:grid;grid-template-columns:minmax(0,1fr) minmax(40px,1.3fr) 36px;align-items:center;gap:9px}
+.pl-perfil-rondas li>div:first-child{display:grid;min-width:0;gap:1px}
+.pl-perfil-rondas li span{font-size:12px;color:var(--pl-texto);overflow-wrap:anywhere}
+.pl-perfil-rondas li small,.pl-perfil-nota{font-size:11px;line-height:1.5;color:var(--pl-secundario)}
+.pl-perfil-rondas li>strong{text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+.pl-perfil-ronda-barra{background:var(--pl-borda);border-radius:5px;overflow:hidden;height:9px}
+.pl-perfil-ronda-barra span{display:block;height:100%;background:var(--pl-ouro);border-radius:5px}
+.pl-perfil-ronda-barra span.parcial{background:#8295af}
+.pl-perfil-aviso{padding:13px;background:#332b1c;color:#f5dc9b;border:1px solid #665634;border-radius:11px;font-size:13px}
+.pl-perfil-aviso button{margin-top:12px}
+.pl-perfil-carregar,.pl-perfil-rodape{text-align:center;color:var(--pl-secundario)}
+@media(max-width:680px){
+.pl-perfil-grid,.pl-perfil-controlos{grid-template-columns:1fr}
+.pl-perfil-numeros{grid-template-columns:repeat(2,minmax(0,1fr))}
+.pl-perfil-avatar{width:64px;height:64px;border-radius:19px;font-size:25px}
+.pl-perfil-acoes>button{flex:1 1 155px}
+.pl-perfil-header button{padding:9px}
+.pl-perfil-rondas li{grid-template-columns:minmax(0,1fr) minmax(40px,.8fr) 30px}
+}
+@media(max-width:340px){.pl-perfil-header{flex-direction:column}.pl-perfil-identidade{gap:9px}.pl-perfil-avatar{width:53px;height:53px;border-radius:16px}}
+
+/* Fase 2 — identidade, troféus, recordes, rivalidade e carreira. */
+.pl-perfil-avatar { overflow:hidden; }
+.pl-perfil-avatar img { width:100%;height:100%;object-fit:cover;display:block; }
+.pl-perfil-foto-editor { display:grid;gap:12px;border-top:1px solid var(--pl-borda);padding-top:18px;margin-top:18px; }
+.pl-perfil-foto-editor h4{margin:0 0 4px;color:var(--pl-texto);font-size:15px;}
+.pl-perfil-foto-acoes{margin:0;}
+.pl-perfil-ficheiro{position:relative;display:inline-flex;align-items:center;justify-content:center;min-height:44px;box-sizing:border-box;padding:10px 13px;border:1px solid var(--pl-borda);border-radius:11px;color:var(--pl-texto);background:var(--pl-superficie-elevada);font:700 13px/1.35 var(--pl-fonte);cursor:pointer;}
+.pl-perfil-ficheiro input{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;}
+.pl-perfil-ficheiro:focus-within{outline:2px solid var(--pl-ouro);outline-offset:3px;}
+.pl-perfil-foto-preview{display:flex;align-items:center;gap:12px;color:var(--pl-secundario);font-size:12px;}
+.pl-perfil-foto-erro{color:var(--pl-erro);font-size:13px;}
+.pl-perfil-titulos{display:flex;align-items:center;gap:15px;padding:15px;border:1px solid #665634;border-radius:12px;background:linear-gradient(120deg,#332b1c,#192638);margin-bottom:13px;color:var(--pl-ouro);}
+.pl-perfil-titulos>div{display:grid;min-width:0;gap:2px}
+.pl-perfil-titulos strong{font-size:32px;line-height:1;font-weight:800;}
+.pl-perfil-titulos span{color:var(--pl-texto);font-size:13px;font-weight:700}
+.pl-perfil-titulos small{font-size:11px;color:var(--pl-secundario)}
+.pl-perfil-lista-trofeus{list-style:none;padding:0;margin:13px 0;display:grid;gap:6px}
+.pl-perfil-lista-trofeus li{display:flex;gap:10px;align-items:center;padding:11px 0;border-bottom:1px solid var(--pl-borda);color:var(--pl-ouro);font-size:13px}
+.pl-perfil-lista-trofeus li>span{display:grid;min-width:0;flex:1;gap:2px;color:var(--pl-texto);overflow-wrap:anywhere}
+.pl-perfil-lista-trofeus small{font-size:11px;color:var(--pl-secundario)}
+.pl-perfil-lista-trofeus b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pl-perfil-recordes{display:grid;gap:9px;margin-bottom:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.pl-perfil-recordes>div{display:grid;gap:7px;align-content:start;min-width:0;padding:12px;background:var(--pl-fundo);border:1px solid var(--pl-borda);border-radius:11px}
+.pl-perfil-recordes .pl-icon{color:var(--pl-ouro)}
+.pl-perfil-recordes strong{font-size:clamp(20px,3vw,25px);letter-spacing:-.04em;color:var(--pl-texto);overflow-wrap:anywhere}
+.pl-perfil-recordes span{font-size:12px;font-weight:700;overflow-wrap:anywhere}
+.pl-perfil-recordes small{font-size:11px;color:var(--pl-secundario);overflow-wrap:anywhere}
+.pl-perfil-rival{display:flex;align-items:center;text-align:left;gap:12px;width:100%;min-width:0;padding:12px;border:1px solid var(--pl-borda);background:var(--pl-fundo);color:var(--pl-texto);border-radius:12px;cursor:pointer;font:inherit;}
+.pl-perfil-rival:hover{border-color:var(--pl-ouro)}
+.pl-perfil-rival .pl-perfil-avatar{width:48px;height:48px;font-size:18px;border-radius:14px;}
+.pl-perfil-rival>span{display:grid;flex:1;gap:3px;min-width:0;}
+.pl-perfil-rival>span strong{font-size:16px;overflow-wrap:anywhere}
+.pl-perfil-rival>span small,.pl-perfil-rival>span span{font-size:11px;color:var(--pl-secundario)}
+.pl-perfil-rival>.pl-icon{color:var(--pl-ouro)}
+.pl-perfil-vitorias,.pl-perfil-carreira-totais{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0}
+.pl-perfil-vitorias>div,.pl-perfil-carreira-totais>div{display:grid;gap:4px;padding:12px 8px;text-align:center;border-radius:11px;background:var(--pl-fundo);border:1px solid var(--pl-borda);min-width:0}
+.pl-perfil-vitorias strong,.pl-perfil-carreira-totais strong{font-size:clamp(23px,3vw,30px);line-height:1.2;overflow-wrap:anywhere}
+.pl-perfil-vitorias span,.pl-perfil-carreira-totais span{font-size:11px;color:var(--pl-secundario);overflow-wrap:anywhere}
+.pl-perfil-vitorias .vitoria strong{color:var(--pl-sucesso)}
+.pl-perfil-vitorias .derrota strong{color:var(--pl-erro)}
+.pl-perfil-vitorias .empate strong{color:var(--pl-secundario)}
+.pl-perfil-confrontos{margin-bottom:15px}
+.pl-perfil-carreira-totais{margin:0 0 14px}
+.pl-perfil-temporadas{display:grid;gap:8px;margin-bottom:13px}
+.pl-perfil-temporada{display:grid;grid-template-columns:38px minmax(0,1fr) minmax(80px,auto) 15px;align-items:center;gap:10px;text-align:left;min-width:0;padding:12px;border-radius:12px;background:var(--pl-fundo);border:1px solid var(--pl-borda);color:var(--pl-texto);cursor:pointer;font:inherit}
+.pl-perfil-temporada.atual{border-color:var(--pl-ouro)}
+.pl-perfil-temporada-icone{display:grid;place-items:center;width:38px;height:38px;border-radius:10px;background:var(--pl-superficie-elevada);color:var(--pl-ouro)}
+.pl-perfil-temporada-nome,.pl-perfil-temporada-pontos{display:grid;min-width:0;gap:3px;overflow-wrap:anywhere}
+.pl-perfil-temporada-nome strong{font-size:13px;}
+.pl-perfil-temporada-pontos{text-align:right}
+.pl-perfil-temporada-pontos strong{font-size:14px;color:var(--pl-ouro);}
+.pl-perfil-temporada small{font-size:11px;color:var(--pl-secundario)}
+.pl-perfil-temporada>.pl-icon{color:var(--pl-ouro)}
+.pl-perfil-arquivo-nota{margin-top:12px;color:var(--pl-secundario);font-size:12px}
+.pl-perfil-extra-aviso{font-size:12px;padding:12px;color:var(--pl-secundario);background:var(--pl-superficie);border:1px dashed var(--pl-borda);border-radius:12px}
+@media(max-width:680px){
+.pl-perfil-recordes{grid-template-columns:1fr}
+.pl-perfil-recordes>div{grid-template-columns:24px minmax(0,1fr);align-items:center;gap:5px 10px}
+.pl-perfil-recordes strong{grid-column:2;grid-row:1}
+.pl-perfil-recordes span,.pl-perfil-recordes small{grid-column:2}
+.pl-perfil-temporada{grid-template-columns:32px minmax(0,1fr) minmax(67px,auto);gap:8px;padding:10px}
+.pl-perfil-temporada-icone{width:32px;height:32px}
+.pl-perfil-temporada>.pl-icon{display:none}
+}

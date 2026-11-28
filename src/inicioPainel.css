@@ -102,3 +102,10 @@
   .pl-home-metric { padding: 10px; }
   .pl-home-shortcuts > div { grid-template-columns: repeat(2, minmax(0,1fr)); }
 }
+.pl-home-perfil { display:flex; align-items:center; gap:12px; box-sizing:border-box; width:100%; padding:12px 15px; margin:0 0 15px; border:1px solid var(--pl-borda); border-radius:14px; background:linear-gradient(110deg,var(--pl-superficie-elevada),var(--pl-superficie)); color:var(--pl-texto); text-align:left; cursor:pointer; font:inherit; }
+.pl-home-perfil > span:nth-child(2) { flex:1; min-width:0; display:grid; gap:2px; }
+.pl-home-perfil strong { font-size:14px; }
+.pl-home-perfil small { font-size:12px; color:var(--pl-secundario); }
+.pl-home-perfil > .pl-icon { color:var(--pl-ouro); }
+.pl-home-perfil:hover:not(:disabled) { border-color:var(--pl-ouro); }
+.pl-home-perfil:disabled { opacity:.5; cursor:not-allowed; }

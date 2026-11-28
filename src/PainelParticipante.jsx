@@ -7,6 +7,7 @@ import { BarraPainel, SecoesPainel } from './NavegacaoPainel'
 import IconePainel from './IconePainel'
 const JogosParticipante = lazy(() => import('./JogosParticipante'))
 const Liga = lazy(() => import('./Liga'))
+const PerfilJogador = lazy(() => import('./PerfilJogador'))
 const HallDaFama = lazy(() => import('./HallDaFama'))
 const Estatisticas = lazy(() => import('./Estatisticas'))
 const Duelo = lazy(() => import('./Duelo'))
@@ -19,6 +20,7 @@ const Chat = lazy(() => import('./Chat'))
 const secoes = [
   { id: 'prognosticos', nome: 'Prognósticos', descricao: 'Consulta os jogos e faz os teus palpites' },
   { id: 'liga', nome: 'Classificação', descricao: 'Acompanha a tabela da competição' },
+  { id: 'perfil', nome: 'O meu perfil', descricao: 'O teu desempenho, medalhas e histórico' },
   { id: 'notificacoes', nome: 'Notificações', descricao: 'Consulta os teus avisos de jogos, resultados e lembretes' },
   { id: 'conquistas', nome: 'Conquistas', descricao: 'Descobre as tuas medalhas e acompanha o teu progresso' },
   { id: 'duelo', nome: 'Duelo', descricao: 'Compara o teu desempenho com outro participante' },
@@ -99,9 +101,10 @@ useEffect(() => {
     prognosticos: <JogosParticipante competicaoId={competicaoId} jogoDaLigacao={destino?.tipo === 'jogo' ? destino.id : null} />,
     'prognosticos-pendentes': <JogosParticipante competicaoId={competicaoId} filtroInicial="por-prognosticar" />,
     'proximo-jogo': <JogosParticipante competicaoId={competicaoId} jogoDaLigacao={alvoDoPainel} />,
-    liga: <Liga competicaoId={competicaoId} jornadaInicial={destino?.tipo === 'jornada' ? destino.id : alvoDoPainel} />,
+    liga: <Liga competicaoId={competicaoId} jornadaInicial={destino?.tipo === 'jornada' ? destino.id : alvoDoPainel} abrirPerfil={id => abrir('perfil', id)} />,
+    perfil: <PerfilJogador key={competicaoId + ':' + (alvoDoPainel || 'eu')} competicaoId={competicaoId} jogadorInicial={alvoDoPainel} abrir={abrir} />,
     estatisticas: <Estatisticas competicaoId={competicaoId} />,
-    duelo: <Duelo competicaoId={competicaoId} />,
+    duelo: <Duelo key={JSON.stringify(alvoDoPainel)} competicaoId={competicaoId} adversarioInicial={typeof alvoDoPainel === 'object' ? alvoDoPainel?.jogadorId : alvoDoPainel} epocaInicial={alvoDoPainel?.epocaId} />,
     conquistas: <Conquistas competicaoId={competicaoId} />,
     notificacoes: <Notificacoes atualizarSino={atualizarSino} naoLidasTotal={naoLidasTotal} />,
     'hall-da-fama': <HallDaFama />,
@@ -142,8 +145,8 @@ useEffect(() => {
       ) : pagina === 'mais' ? (
         <SecoesPainel secoes={secoes} abrir={abrir} estaDisponivel={estaDisponivel} outras />
       ) : (
-        <main className={`pl-content${secaoAtual?.id === 'prognosticos' ? ' pl-content-jogos' : pagina === 'liga' ? ' pl-content-liga' : pagina === 'estatisticas' ? ' pl-content-estatisticas' : ['duelo', 'conquistas'].includes(pagina) ? ' pl-content-dc' : pagina === 'chat' ? ' pl-content-chat' : ''}`}>
-          {!['liga', 'estatisticas', 'duelo', 'conquistas', 'chat'].includes(pagina) && secaoAtual?.id !== 'prognosticos' && <h2 className="pl-content-title">
+        <main className={`pl-content${secaoAtual?.id === 'prognosticos' ? ' pl-content-jogos' : pagina === 'liga' ? ' pl-content-liga' : pagina === 'perfil' ? ' pl-content-perfil' : pagina === 'estatisticas' ? ' pl-content-estatisticas' : ['duelo', 'conquistas'].includes(pagina) ? ' pl-content-dc' : pagina === 'chat' ? ' pl-content-chat' : ''}`}>
+          {!['liga', 'perfil', 'estatisticas', 'duelo', 'conquistas', 'chat'].includes(pagina) && secaoAtual?.id !== 'prognosticos' && <h2 className="pl-content-title">
             <IconePainel nome={secaoAtual?.id} tamanho={24} /> {secaoAtual?.nome}
           </h2>}
           {estaDisponivel(pagina)

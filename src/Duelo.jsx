@@ -54,8 +54,8 @@ function validarDuelo(data, competicaoId, userId, adversarioId, epocaId) {
   return data
 }
 
-export default function Duelo({ competicaoId }) {
-  const [selecao, setSelecao] = useState(null)
+export default function Duelo({ competicaoId, adversarioInicial = null, epocaInicial = null }) {
+  const [selecao, setSelecao] = useState(() => adversarioInicial ? { competicaoId, epocaId: epocaInicial, adversarioId: adversarioInicial } : null)
   const [atualizacao, setAtualizacao] = useState(0)
   const [estado, setEstado] = useState(null)
   const [catalogo, setCatalogo] = useState(null)
