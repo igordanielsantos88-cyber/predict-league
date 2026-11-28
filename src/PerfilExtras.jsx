@@ -37,7 +37,7 @@ export function EditorFotografia({competicaoId,foto,nome,atualizar}) {
     try {
       const {data,error}=await supabase.rpc('guardar_fotografia_perfil',{p_competition_id:competicaoId,p_imagem:imagem})
       if(error||data!==true)throw new Error('Não foi possível guardar a fotografia. Tenta novamente.')
-      if(ativo.current){setRascunho(null);setMensagem(imagem?'Fotografia guardada.':'Fotografia removida.');atualizar()}
+      if(ativo.current){setRascunho(null);setMensagem(imagem?'Fotografia guardada.':'Fotografia removida.');atualizar(imagem)}
     }catch(e){if(ativo.current)setErro(e.message)}
     finally{operacao.current=false;if(ativo.current)setProcesso('')}
   }

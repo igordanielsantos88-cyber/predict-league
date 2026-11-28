@@ -118,7 +118,7 @@ function Dashboard({ pedidoNotificacoes = 0, atualizarSino, naoLidasTotal, desti
 
     participantes: <Participantes competicaoId={competicaoId} />,
     estatisticas: <Estatisticas competicaoId={competicaoId} />,
-    duelo: <Duelo key={alvoDoPainel || 'normal'} competicaoId={competicaoId} adversarioInicial={alvoDoPainel} />,
+    duelo: <Duelo key={JSON.stringify(alvoDoPainel)} competicaoId={competicaoId} adversarioInicial={typeof alvoDoPainel === 'object' ? alvoDoPainel?.jogadorId : alvoDoPainel} epocaInicial={alvoDoPainel?.epocaId} />,
     conquistas: <Conquistas competicaoId={competicaoId} />,
     notificacoes: <Notificacoes atualizarSino={atualizarSino} naoLidasTotal={naoLidasTotal} />,
     'hall-da-fama': <HallDaFama competicaoId={competicaoId} />,

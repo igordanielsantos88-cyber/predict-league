@@ -104,7 +104,7 @@ useEffect(() => {
     liga: <Liga competicaoId={competicaoId} jornadaInicial={destino?.tipo === 'jornada' ? destino.id : alvoDoPainel} abrirPerfil={id => abrir('perfil', id)} />,
     perfil: <PerfilJogador key={competicaoId + ':' + (alvoDoPainel || 'eu')} competicaoId={competicaoId} jogadorInicial={alvoDoPainel} abrir={abrir} />,
     estatisticas: <Estatisticas competicaoId={competicaoId} />,
-    duelo: <Duelo key={alvoDoPainel || 'normal'} competicaoId={competicaoId} adversarioInicial={alvoDoPainel} />,
+    duelo: <Duelo key={JSON.stringify(alvoDoPainel)} competicaoId={competicaoId} adversarioInicial={typeof alvoDoPainel === 'object' ? alvoDoPainel?.jogadorId : alvoDoPainel} epocaInicial={alvoDoPainel?.epocaId} />,
     conquistas: <Conquistas competicaoId={competicaoId} />,
     notificacoes: <Notificacoes atualizarSino={atualizarSino} naoLidasTotal={naoLidasTotal} />,
     'hall-da-fama': <HallDaFama />,
