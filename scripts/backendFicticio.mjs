@@ -1,0 +1,113 @@
+import assert from 'node:assert/strict'
+
+export const origem = 'http://127.0.0.1:4173'
+export const competicao = '10000000-0000-4000-8000-000000000001'
+const epoca = '20000000-0000-4000-8000-000000000001'
+const jornada = '30000000-0000-4000-8000-000000000001'
+const jornadaAnterior = '30000000-0000-4000-8000-000000000002'
+export const jogoAberto = '40000000-0000-4000-8000-000000000001'
+export const jogoAdiado = '40000000-0000-4000-8000-000000000002'
+const jogoTerminado = '40000000-0000-4000-8000-000000000003'
+const jogoSemHora = '40000000-0000-4000-8000-000000000004'
+const ids = {
+  participant: '50000000-0000-4000-8000-000000000001',
+  admin: '50000000-0000-4000-8000-000000000002',
+  pending: '50000000-0000-4000-8000-000000000003',
+}
+const agora = Date.now()
+const data = deslocamento => new Date(agora + deslocamento).toISOString()
+const registoBase = { competition_id: competicao, season_id: epoca, jornada_id: jornada, home_crest: null, away_crest: null, is_bonus: false, home_score: null, away_score: null }
+const jogos = [
+  { ...registoBase, id: jogoAberto, home_team: 'Clube Azul', away_team: 'Clube Dourado', kickoff: data(86400000), status: 'scheduled' },
+  { ...registoBase, id: jogoAdiado, home_team: 'Clube Norte', away_team: 'Clube Sul', kickoff: data(172800000), status: 'postponed' },
+  { ...registoBase, id: jogoSemHora, home_team: 'Clube Este', away_team: 'Clube Oeste', kickoff: null, status: 'scheduled' },
+  { ...registoBase, jornada_id: jornadaAnterior, id: jogoTerminado, home_team: 'Clube Verde', away_team: 'Clube Branco', kickoff: data(-86400000), status: 'finished', home_score: 2, away_score: 1 },
+]
+const jornadas = [{id:jornadaAnterior, numero:1, nome:'Jornada 1'},{id:jornada, numero:2, nome:'Jornada 2'}]
+const tabela = [
+  {user_id:ids.admin,jogador:'Administrador de teste',pontos:18,resultados_exatos:2,jogos_pontuados:5},
+  {user_id:ids.participant,jogador:'Jogador de teste',pontos:12,resultados_exatos:1,jogos_pontuados:5},
+  {user_id:'50000000-0000-4000-8000-000000000004',jogador:'Adversário de teste',pontos:8,resultados_exatos:0,jogos_pontuados:5},
+]
+const base64 = objeto => Buffer.from(JSON.stringify(objeto)).toString('base64url')
+function sessao(user) {
+  const iat = Math.floor(Date.now()/1000), exp=iat+3600
+  return {
+    access_token: [base64({alg:'HS256',typ:'JWT'}), base64({sub:user.id,aud:'authenticated',role:'authenticated',iat,exp,session_id:'60000000-0000-4000-8000-000000000001'}), 'assinatura-ficticia'].join('.'),
+    refresh_token:'refresh-ficticio', token_type:'bearer', expires_in:3600, expires_at:exp, user,
+  }
+}
+
+export async function instalarBackendFicticio(contexto, papel) {
+  const user = { id:ids[papel], aud:'authenticated',role:'authenticated',email:`${papel}@example.invalid`,app_metadata:{provider:'email',providers:['email']},user_metadata:{display_name:'Conta de teste'},created_at:data(-86400000) }
+  const perfil = {role:papel==='admin'?'admin':'participant',approval_status:papel==='pending'?'pending':'approved'}
+  const estado = { gravados: [], mensagens: [{id:'mensagem-1',user_id:ids.admin,jogador:'Administrador de teste',mensagem:'Bem-vindo à liga de teste!',criada_em:data(-10000),match_id:null}], inesperados:[], chamadas:[] }
+  // Nenhum pedido HTTP ou WebSocket pode sair deste ambiente.
+  await contexto.routeWebSocket('**/*', ws => {
+    ws.onMessage(() => {}) // Realtime sem servidor; a interface usa a leitura inicial.
+  })
+  await contexto.route('**/*', async route => {
+    const req = route.request(), url = new URL(req.url()), path = url.pathname, method = req.method()
+    if(url.origin !== origem) {
+      estado.inesperados.push('Pedido externo: '+url.origin)
+      await route.abort()
+      return
+    }
+    const api = /^\/(auth|rest|functions|storage)\/v1(?:\/|$)/.test(path)
+    if(!api) { await route.continue(); return }
+    estado.chamadas.push({method,path})
+    const json = (body,status=200,headers={}) => route.fulfill({status,contentType:'application/json',headers,body:JSON.stringify(body)})
+    const vazio = (status=204,headers={}) => route.fulfill({status,headers,body:''})
+    const linhas = (dados,contagem=dados.length) => {
+      const headers = {'content-range':dados.length ? `0-${dados.length-1}/${contagem}` : `*/${contagem}`}
+      return json(req.headers().accept?.includes('application/vnd.pgrst.object') ? dados[0] ?? null : dados,200,headers)
+    }
+    const falhar = motivo => {estado.inesperados.push(motivo);return json({message:motivo},400)}
+    if(path==='/auth/v1/token' && method==='POST') return json(sessao(user))
+    if(path==='/auth/v1/user') return json(user)
+    if(path==='/auth/v1/logout') return vazio()
+    if(papel==='pending') return path==='/rest/v1/profiles' ? linhas([perfil]) : falhar('Perfil pendente consultou '+path)
+    if(path==='/rest/v1/profiles') return method==='HEAD' ? (papel==='admin'?vazio(200,{'content-range':'*/2'}):falhar('Participante consultou contagem administrativa')) : linhas([perfil])
+    if(path==='/rest/v1/competitions') return linhas([{id:competicao}])
+    if(path==='/rest/v1/seasons') return linhas([{id:epoca,name:'Época fictícia'}])
+    if(path==='/rest/v1/jornadas') return linhas(jornadas)
+    if(path==='/rest/v1/matches') {
+      if(method==='HEAD') return papel==='admin'?vazio(200,{'content-range':'*/0'}):falhar('Contagem administrativa indevida')
+      if(url.searchParams.get('status')==='eq.scheduled') return linhas(jogos.filter(j=>j.status==='scheduled'&&j.kickoff&&Date.parse(j.kickoff)>Date.now()))
+      if(url.searchParams.get('status')==='eq.finished') return linhas(jogos.filter(j=>j.status==='finished'))
+      return linhas(jogos)
+    }
+    if(path==='/rest/v1/predictions') {
+      if(method==='GET') return linhas(estado.gravados)
+      if(method==='POST') {
+        const payload=req.postDataJSON(), registos=Array.isArray(payload)?payload:[payload]
+        if(!registos.every(p=>p.user_id===user.id&&p.match_id===jogoAberto&&Number.isInteger(p.home_goals)&&Number.isInteger(p.away_goals))) return falhar('Gravação inesperada')
+        for(const p of registos) {estado.gravados=estado.gravados.filter(a=>a.match_id!==p.match_id);estado.gravados.push(p)}
+        return vazio(201)
+      }
+    }
+    if(path.startsWith('/rest/v1/rpc/')) {
+      const nome=path.split('/').at(-1)
+      const params=req.postDataJSON()||{}
+      if('p_competition_id' in params && params.p_competition_id!==competicao) return falhar('Competição incorreta: '+nome)
+      if(nome==='contar_notificacoes_nao_lidas') return json(0)
+      if(nome==='obter_classificacao') return json(tabela)
+      if(nome==='obter_meus_pontos') return json([])
+      if(nome==='obter_ultima_jornada_concluida') return json({jornadaId:jornadaAnterior,numero:1,nome:'Jornada 1',pontos:5,jogos:[{acerto:'exato'}],posicaoAnterior:3,posicaoAtual:2})
+      if(nome==='obter_painel_classificacao') return json({versao:1,competicaoId:competicao,utilizadorAtual:user.id,geral:tabela,porJornada:tabela,acumulada:tabela,acumuladaAnterior:tabela,jornadas,jogos:jogos.map(j=>({...j,resultado_valido:j.status==='finished'})),jornadaSelecionada:params.p_jornada_id||jornadaAnterior,ultima:jornadas[0],anterior:null})
+      if(nome==='obter_resumo_jornada') return json({jornadaId:params.p_jornada_id,pontos:5,total:1,terminados:1,jogos:[],posicaoAnterior:3,posicaoAtual:2})
+      if(nome==='obter_mensagens_chat') return json(estado.mensagens.filter(m=>m.match_id===(params.p_match_id??null)))
+      if(nome==='enviar_mensagem_chat') {
+        estado.mensagens.push({id:'msg-'+estado.mensagens.length,user_id:user.id,jogador:'Jogador de teste',mensagem:params.p_mensagem,criada_em:new Date().toISOString(),match_id:params.p_match_id??null})
+        return json(null)
+      }
+      if(nome==='obter_diagnostico_push' && papel==='admin') return json({contagens:{failed:1,uncertain:2},envioAtivo:false,soAdministradores:true})
+    }
+    return falhar(method+' '+path)
+  })
+  return estado
+}
+
+export function validarPedidos(estado) {
+  assert.deepEqual(estado.inesperados, [], 'Pedidos inesperados ao backend fictício')
+}
