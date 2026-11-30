@@ -421,6 +421,12 @@ function App() {
               : 'Criar conta'}
           </button>
 
+          {!modoRegisto && (
+            <a className="pl-login-switch pl-login-link" href="/?recuperar=pedido">
+              Esqueceste-te da palavra-passe?
+            </a>
+          )}
+
           {mensagem && (
             <p className="pl-login-message" role="status">
               {mensagem}

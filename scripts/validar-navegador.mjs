@@ -52,6 +52,56 @@ async function captura(page,nome) {
   await page.screenshot({path:resolve(pasta,nome+'.png'),fullPage:true,animations:'disabled'})
 }
 
+async function recuperacao(browser,config,nome) {
+  const contexto=await browser.newContext({...config,serviceWorkers:'block'})
+  const estado=await instalarBackendFicticio(contexto,'participant')
+  const page=await contexto.newPage()
+  const password=page.locator('input').and(page.getByLabel('Nova palavra-passe',{exact:true}))
+  const erros=[]
+  page.on('pageerror',erro=>erros.push(erro.message))
+  try {
+    await page.goto(origem)
+    await page.getByRole('link',{name:'Esqueceste-te da palavra-passe?'}).click()
+    await page.getByLabel('E-mail',{exact:true}).fill('participant@example.invalid')
+    await page.getByRole('button',{name:'Enviar ligação de recuperação'}).click()
+    await texto(page.getByRole('status'),'Se existir uma conta com esse e-mail')
+    assert.deepEqual(estado.pedidosRecuperacao,[{email:'participant@example.invalid',redirectTo:`${origem}/?recuperar=confirmar`}])
+
+    await page.goto(`${origem}/?recuperar=confirmar#error=access_denied&error_code=otp_expired`)
+    await texto(page.getByRole('alert'),'Esta ligação já não está disponível.')
+    await visivel(page.getByRole('link',{name:'Pedir nova ligação'}))
+
+    await abrirConta(page,'participant')
+    await visivel(page.getByRole('heading',{name:'A tua liga',exact:true}))
+    await page.goto(`${origem}/?recuperar=confirmar`)
+    await texto(page.getByRole('alert'),'Esta ligação já não está disponível.')
+    assert.equal(await password.count(),0)
+    assert.deepEqual(estado.alteracoesPassword,[])
+
+    await page.goto(origem)
+    await page.getByRole('button',{name:'Sair',exact:true}).click()
+    await visivel(page.getByRole('button',{name:'Entrar',exact:true}))
+    await page.goto(estado.ligacaoRecuperacao)
+    await visivel(page.getByRole('heading',{name:'Nova palavra-passe'}))
+    await largura(page,nome+'-recuperacao')
+    await password.fill('nova-palavra-passe-de-teste')
+    await page.getByLabel('Repetir palavra-passe',{exact:true}).fill('diferente-no-teste')
+    const guardar=page.getByRole('button',{name:'Guardar nova palavra-passe'})
+    await guardar.click()
+    await texto(page.getByRole('alert'),'As palavras-passe têm de ser iguais.')
+    assert.deepEqual(estado.alteracoesPassword,[])
+    await page.getByLabel('Repetir palavra-passe',{exact:true}).fill('nova-palavra-passe-de-teste')
+    await guardar.click()
+    await texto(page.getByRole('status'),'Palavra-passe atualizada.')
+    assert.deepEqual(estado.alteracoesPassword,['nova-palavra-passe-de-teste'])
+    await page.getByRole('link',{name:'Continuar para a Predict League'}).click()
+    await visivel(page.getByRole('heading',{name:'A tua liga',exact:true}))
+    validarPedidos(estado)
+    assert.deepEqual(erros,[],'Erros JavaScript não tratados')
+    console.log('APROVADO: '+nome+' — recuperação de acesso, ligação expirada e alteração autorizada')
+  } finally {await contexto.close()}
+}
+
 async function participante(browser,config,nome) {
   const contexto=await browser.newContext({...config,serviceWorkers:'block',reducedMotion:'reduce'})
   const estado=await instalarBackendFicticio(contexto,'participant')
@@ -267,7 +317,7 @@ try {
   await esperarServidor()
   for(const [engine,config,nome] of [[chromium,{viewport:{width:1440,height:900}},'desktop'],[webkit,devices['iPhone 13'],'iphone-emulado']]) {
     const browser=await engine.launch({headless:true})
-    try {await participante(browser,config,nome);await administrador(browser,config,nome);if(nome==='desktop')await pendente(browser)}
+    try {await recuperacao(browser,config,nome);await participante(browser,config,nome);await administrador(browser,config,nome);if(nome==='desktop')await pendente(browser)}
     finally {await browser.close()}
   }
 } finally {servidor.kill('SIGTERM')}

@@ -86,6 +86,7 @@
 }
 .pl-login-submit:hover:not(:disabled) { background: var(--pl-ouro-forte); }
 .pl-login-switch { width: 100%; margin-top: 12px; }
+.pl-login-link { display: grid; place-items: center; text-align: center; text-decoration: none; }
 .pl-login-message { margin-top: 18px; padding: 12px; background: var(--pl-superficie-elevada); border-radius: var(--pl-raio); text-align: center; color: var(--pl-texto); font-size: 13px; }
 @media (max-width: 600px) {
   .pl-topbar-brand { font-size: 12px; letter-spacing: .015em; }

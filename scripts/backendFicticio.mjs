@@ -42,6 +42,11 @@ export async function instalarBackendFicticio(contexto, papel) {
   const user = { id:ids[papel], aud:'authenticated',role:'authenticated',email:`${papel}@example.invalid`,app_metadata:{provider:'email',providers:['email']},user_metadata:{display_name:'Conta de teste'},created_at:data(-86400000) }
   const perfil = {role:papel==='admin'?'admin':'participant',approval_status:papel==='pending'?'pending':'approved'}
   const estado = { consultasCentro: 0, autorizarCentro: false, bloquearCentro: false, fotos: new Map(), gravados: [], mensagens: [{id:'mensagem-1',user_id:ids.admin,jogador:'Administrador de teste',mensagem:'Bem-vindo à liga de teste!',criada_em:data(-10000),match_id:null}], inesperados:[], chamadas:[] }
+  const { access_token, refresh_token, token_type, expires_in } = sessao(user)
+  const fragmento = new URLSearchParams({ access_token, refresh_token, token_type, expires_in, type: 'recovery' })
+  estado.ligacaoRecuperacao = `${origem}/?recuperar=confirmar#${fragmento}`
+  estado.pedidosRecuperacao = []
+  estado.alteracoesPassword = []
   // Nenhum pedido HTTP ou WebSocket pode sair deste ambiente.
   await contexto.routeWebSocket('**/*', ws => {
     ws.onMessage(() => {}) // Realtime sem servidor; a interface usa a leitura inicial.
@@ -64,7 +69,15 @@ export async function instalarBackendFicticio(contexto, papel) {
     }
     const falhar = motivo => {estado.inesperados.push(motivo);return json({message:motivo},400)}
     if(path==='/auth/v1/token' && method==='POST') return json(sessao(user))
-    if(path==='/auth/v1/user') return json(user)
+    if(path==='/auth/v1/recover' && method==='POST') {
+      estado.pedidosRecuperacao.push({email:req.postDataJSON().email, redirectTo:url.searchParams.get('redirect_to')})
+      return json({})
+    }
+    if(path==='/auth/v1/user' && method==='PUT') {
+      estado.alteracoesPassword.push(req.postDataJSON().password)
+      return json(user)
+    }
+    if(path==='/auth/v1/user' && method==='GET') return json(user)
     if(path==='/auth/v1/logout') return vazio()
     if(papel==='pending') return path==='/rest/v1/profiles' ? linhas([perfil]) : falhar('Perfil pendente consultou '+path)
     if(path==='/rest/v1/profiles') return method==='HEAD' ? (papel==='admin'?vazio(200,{'content-range':'*/2'}):falhar('Participante consultou contagem administrativa')) : linhas([perfil])
