@@ -106,7 +106,8 @@ useEffect(() => {
     estatisticas: <Estatisticas competicaoId={competicaoId} />,
     duelo: <Duelo key={JSON.stringify(alvoDoPainel)} competicaoId={competicaoId} adversarioInicial={typeof alvoDoPainel === 'object' ? alvoDoPainel?.jogadorId : alvoDoPainel} epocaInicial={alvoDoPainel?.epocaId} />,
     conquistas: <Conquistas competicaoId={competicaoId} />,
-    notificacoes: <Notificacoes atualizarSino={atualizarSino} naoLidasTotal={naoLidasTotal} />,
+    notificacoes: <Notificacoes atualizarSino={atualizarSino} naoLidasTotal={naoLidasTotal}
+      abrirCompeticao={competicaoId ? abrir : undefined} />,
     'hall-da-fama': <HallDaFama />,
     chat: <Chat key={competicaoId + ':' + (alvoDoPainel || 'geral')} competicaoId={competicaoId} jogoInicial={alvoDoPainel} voltarAoJogo={id => abrir('proximo-jogo', id)} />,
      }

@@ -47,6 +47,8 @@ export async function instalarBackendFicticio(contexto, papel) {
   estado.ligacaoRecuperacao = `${origem}/?recuperar=confirmar#${fragmento}`
   estado.pedidosRecuperacao = []
   estado.alteracoesPassword = []
+  estado.desafios = []
+  estado.preferencias = { conta:user.id,new_matches:true,reminders:true,results:true,challenge_invites:false,challenge_results:false,achievements:false }
   // Nenhum pedido HTTP ou WebSocket pode sair deste ambiente.
   await contexto.routeWebSocket('**/*', ws => {
     ws.onMessage(() => {}) // Realtime sem servidor; a interface usa a leitura inicial.
@@ -79,6 +81,9 @@ export async function instalarBackendFicticio(contexto, papel) {
     }
     if(path==='/auth/v1/user' && method==='GET') return json(user)
     if(path==='/auth/v1/logout') return vazio()
+    if(path==='/functions/v1/enviar-push' && method==='POST' && req.postDataJSON().acao==='configuracao') {
+      return json({erro:'Push indisponível neste ambiente de teste.'},503)
+    }
     if(papel==='pending') return path==='/rest/v1/profiles' ? linhas([perfil]) : falhar('Perfil pendente consultou '+path)
     if(path==='/rest/v1/profiles') return method==='HEAD' ? (papel==='admin'?vazio(200,{'content-range':'*/2'}):falhar('Participante consultou contagem administrativa')) : linhas([perfil])
     if(path==='/rest/v1/competitions') return linhas([{id:competicao}])
@@ -117,6 +122,32 @@ export async function instalarBackendFicticio(contexto, papel) {
       if('p_competition_id' in params && params.p_competition_id!==competicao) return falhar('Competição incorreta: '+nome)
       if(nome==='contar_notificacoes_nao_lidas') return json(0)
       if(nome==='obter_classificacao') return json(tabela)
+      if(nome==='obter_forma_recente') return json({competicaoId:competicao,utilizadorId:user.id,
+        jogos:[{id:jogoTerminado,casa:'Clube Verde',fora:'Clube Branco'}],
+        jogadores:tabela.map((t,i)=>({id:t.user_id,nome:t.jogador,lugar:i+1,pontos:[3,1,0][i],exatos:i===0?1:0,jogos:[[3],[1],[null]][i]}))})
+      if(nome==='obter_sequencia_atual') return json(1)
+      if(nome==='obter_distincoes') return json({medalhas:{sequencia:5,exatos:2},distincoes:[
+        {tipo:'week',inicio:'2026-11-16',jogador:user.id,nome:'Jogador de teste',pontos:8,exatos:2},
+        {tipo:'week',inicio:'2026-11-16',jogador:ids.admin,nome:'Administrador de teste',pontos:8,exatos:2}]})
+      if(nome==='obter_desafios_jornada') return json({utilizadorId:user.id,
+        proxima:{id:jornada,nome:'Jornada 2',prazo:data(86400000),epocaId:epoca},desafios:estado.desafios})
+      if(nome==='convidar_para_jornada') {
+        if(params.p_jornada_id!==jornada||params.p_adversario!==ids.admin) return falhar('Convite inválido')
+        const id='70000000-0000-4000-8000-000000000001'
+        estado.desafios.push({id,autor:user.id,adversario:ids.admin,adversario_nome:'Administrador de teste',
+          jornada_id:jornada,jornada:'Jornada 2',estado:'pendente',prazo:data(86400000)})
+        return json(id)
+      }
+      if(nome==='obter_notificacoes') return json([
+        {id:'80000000-0000-4000-8000-000000000001',titulo:'Desafio concluído',mensagem:'Consulta o resultado em Duelo.',tipo:'challenge_result',lida:false,criada_em:data(-1000)},
+        {id:'80000000-0000-4000-8000-000000000002',titulo:'Nova medalha',mensagem:'Consulta a medalha em Conquistas.',tipo:'achievement',lida:false,criada_em:data(-2000)}])
+      if(nome==='obter_destinos_das_notificacoes') return json([])
+      if(nome==='obter_preferencias_push') return json(estado.preferencias)
+      if(nome==='guardar_preferencias_push') {
+        if(params.p_conta!==user.id || typeof params.p_achievements!=='boolean') return falhar('Preferências inválidas')
+        for(const chave of Object.keys(estado.preferencias)) estado.preferencias[chave]=params['p_'+chave]
+        return json(true)
+      }
       if(nome==='obter_palpite_da_liga') {
         if(params.p_match_id!==jogoTerminado)return falhar('Agregado consultado antes do fecho')
         estado.autorizarCentro=!estado.bloquearCentro
@@ -166,7 +197,10 @@ export async function instalarBackendFicticio(contexto, papel) {
       }
       if(nome==='obter_conquistas') {
         const t=tabela.find(t=>t.user_id===user.id)
-        return json({versao:1,competicaoId:competicao,utilizadorId:user.id,epoca:{id:params.p_season_id},exatos:t.resultados_exatos,jornadasCampeao:t.user_id===ids.admin?[{id:jornadaAnterior,pontos:t.pontos}]:[]})
+        const e={id:epoca,nome:'Época fictícia',estado:'active'}
+        return json({versao:1,competicaoId:competicao,utilizadorId:user.id,epoca:e,epocas:[e],
+          exatos:t.resultados_exatos,jogosRegistados:5,objetivoEspecialista:10,primeiroPleno:true,especialista:false,
+          jornadasCampeao:t.user_id===ids.admin?[{id:jornadaAnterior,numero:1,nome:'Jornada 1',pontos:t.pontos,exatos:t.resultados_exatos,partilhada:false}]:[]})
       }
 
       if(nome==='obter_meus_pontos') return json([])

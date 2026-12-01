@@ -1,0 +1,10 @@
+.pl-competitiva { overflow-wrap: anywhere; }
+.pl-competitiva > p,
+.pl-competitiva-distincoes > p { padding-inline: 14px; color: var(--pl-secundario); font-size: .9rem; }
+.pl-forma-nome { display: inline-flex; gap: .35rem; max-width: 100%; text-align: left; }
+.pl-forma-jogos { display: flex; flex-wrap: wrap; list-style: none; gap: 3px; margin: 4px 0 0; padding: 0; }
+.pl-forma-jogos li { font-size: .75rem; min-width: 1.15rem; text-align: center; padding: 2px; border: 1px solid var(--pl-borda); border-radius: 4px; }
+.pl-competitiva-acoes { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.pl-competitiva-acoes button { border: 1px solid var(--pl-borda); border-radius: 9px; color: var(--pl-ouro); background: var(--pl-fundo); padding: 8px 12px; }
+.pl-competitiva-acoes button:disabled { opacity: .6; }
+.pl-competitiva-distincoes summary { cursor: pointer; color: var(--pl-ouro); font-weight: 700; }

@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import IconePainel from './IconePainel'
 import './duelosConquistas.css'
+import { Distincoes } from './Competitividade'
+import { useConsulta } from './useConsultaCompetitiva'
 
 
 function validarConquistas(dados, competicaoId, utilizadorId, epocaId) {
@@ -35,6 +37,11 @@ export default function Conquistas({ competicaoId }) {
   const chave = JSON.stringify([competicaoId, epocaId, atualizacao])
   const atual = resposta?.chave === chave ? resposta : null
   const dados = atual?.dados
+  const epocaParaDistincoes = dados?.epoca?.id
+  const distincoes = useConsulta('obter_distincoes',
+    { p_competition_id: competicaoId, p_season_id: epocaParaDistincoes },
+    atualizacao, Boolean(competicaoId && epocaParaDistincoes))
+  const marcas = distincoes?.data?.medalhas
   const erro = atual?.erro
   const aCarregar = !!competicaoId && !atual
   const epocas = catalogo?.competicaoId === competicaoId ? catalogo?.epocas ?? [] : []
@@ -75,6 +82,12 @@ export default function Conquistas({ competicaoId }) {
     { nome: 'Campeão da jornada', icone: 'liga', regra: 'Termina uma jornada concluída em primeiro por pontos e depois resultados exatos.', obtida: dados?.jornadasCampeao.length > 0,
       detalhe: dados ? `${dados.jornadasCampeao.length} ${dados.jornadasCampeao.length === 1 ? 'jornada conquistada' : 'jornadas conquistadas'}` : '' },
   ]
+  if (marcas) cartoes.push(
+    { nome: 'Em forma', icone: 'subir', regra: 'Pontua em cinco jogos consecutivos.', obtida: marcas.sequencia >= 5,
+      detalhe: `${Math.min(marcas.sequencia, 5)} / 5 jogos consecutivos` },
+    { nome: 'Três plenos', icone: 'prognosticos', regra: 'Acerta três resultados exatos consecutivos.', obtida: marcas.exatos >= 3,
+      detalhe: `${Math.min(marcas.exatos, 3)} / 3 exatos consecutivos` },
+  )
 
   return (
     <section className="pl-conquistas" aria-label="As minhas conquistas" aria-busy={aCarregar}>
@@ -119,6 +132,7 @@ export default function Conquistas({ competicaoId }) {
             <span>{j.pontos} pontos · {j.exatos} resultados exatos{j.partilhada ? ' · Medalha partilhada' : ''}</span>
           </li>)}</ul>
         </div>}
+        {dados.epoca && <Distincoes resposta={distincoes} utilizadorId={dados.utilizadorId} />}
       </>}
       <p>Contam apenas épocas oficiais desta competição. Um resultado exato conta uma vez, mesmo num jogo bónus. Em caso de empate nos pontos e nos resultados exatos, a medalha da jornada é partilhada.</p>
       <p>As conquistas são recalculadas ao abrir esta secção ou ao carregar em Atualizar. Uma correção de resultados pode alterar as medalhas atribuídas.</p>

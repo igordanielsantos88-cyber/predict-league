@@ -62,13 +62,14 @@ export default function PerfilJogador({competicaoId,jogadorInicial=null,abrir}) 
         const r=await Promise.allSettled([
           dados.epoca.estado==='active'?supabase.rpc('obter_classificacao',{p_competition_id:competicaoId}).abortSignal(controller.signal):null,
           dados.meu&&!dados.epoca.teste?supabase.rpc('obter_conquistas',{p_competition_id:competicaoId,p_season_id:dados.epoca.id}).abortSignal(controller.signal):null,
-          supabase.rpc('obter_perfil_completo',{p_competition_id:competicaoId,p_jogador_id:dados.jogador.id,p_season_id:dados.epoca.id}).abortSignal(controller.signal)
+          supabase.rpc('obter_perfil_completo',{p_competition_id:competicaoId,p_jogador_id:dados.jogador.id,p_season_id:dados.epoca.id}).abortSignal(controller.signal),
+          supabase.rpc('obter_sequencia_atual',{p_competition_id:competicaoId,p_player_id:dados.jogador.id,p_season_id:dados.epoca.id}).abortSignal(controller.signal)
         ])
         if(!ativo)return
-        const [ranking,conquistas,completo]=r.map(v=>v.status==='fulfilled'&&!v.value?.error?v.value?.data:null)
+        const [ranking,conquistas,completo,sequencia]=r.map(v=>v.status==='fulfilled'&&!v.value?.error?v.value?.data:null)
         let extra=null
         try { if(completo)extra=validarPerfilCompleto(completo,dados) } catch { /* manter o perfil básico sem dados incoerentes */ }
-        setEstado({chave,perfil:dados,posicao:posicaoPerfil(ranking,dados.jogador),campeoes:campeoesPerfil(conquistas,dados),extra,complementos:false})
+        setEstado({chave,perfil:dados,posicao:posicaoPerfil(ranking,dados.jogador),campeoes:campeoesPerfil(conquistas,dados),extra,sequencia,complementos:false})
       }catch(e){if(ativo)setEstado({chave,erro:e.message||'Não foi possível carregar o perfil.'})}
     }
     void carregar()
@@ -100,7 +101,7 @@ export default function PerfilJogador({competicaoId,jogadorInicial=null,abrir}) 
       </section>
       {!extra&&!atual.complementos&&<p className="pl-perfil-extra-aviso">A fotografia, os recordes completos, a rivalidade e o histórico de carreira ainda não estão disponíveis neste ambiente. Os dados principais continuam acessíveis.</p>}
       <div className="pl-perfil-grid">{!arquivo&&!semDetalhe&&<Desempenho jogador={j}/>}<SalaTrofeus perfil={perfil} extra={extra} campeoes={atual.campeoes} carregar={atual.complementos}/></div>
-      {extra&&<div className="pl-perfil-grid"><RecordesPerfil perfil={perfil} extra={extra}/><RivalidadePerfil perfil={perfil} extra={extra} abrir={abrir} selecionar={trocarJogador}/></div>}
+      {extra&&<div className="pl-perfil-grid"><RecordesPerfil perfil={perfil} extra={extra} sequencia={atual.sequencia}/><RivalidadePerfil perfil={perfil} extra={extra} abrir={abrir} selecionar={trocarJogador}/></div>}
       {!arquivo&&!semDetalhe&&<Evolucao jornadas={perfil.jornadas}/>}
       {extra&&<CarreiraPerfil extra={extra} perfil={perfil} selecionarEpoca={trocarEpoca} abrir={abrir}/>}
       <p className="pl-perfil-nota pl-perfil-rodape">Estatísticas de jogos terminados e classificações guardadas da competição selecionada. Sem emails ou palpites futuros.</p>

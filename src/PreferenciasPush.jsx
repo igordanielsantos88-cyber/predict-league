@@ -1,11 +1,19 @@
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 
-const categorias = [
-  ['new_matches', 'Novos jogos'],
-  ['reminders', 'Lembretes de prognósticos'],
-  ['results', 'Resultados publicados'],
+const grupos = [
+  ['Avisos nos dispositivos', [
+    ['new_matches', 'Novos jogos'],
+    ['reminders', 'Lembretes de prognósticos'],
+    ['results', 'Resultados publicados'],
+  ]],
+  ['Avisos na aplicação', [
+    ['challenge_invites', 'Convites para desafios'],
+    ['challenge_results', 'Resultados de desafios'],
+    ['achievements', 'Medalhas e distinções'],
+  ]],
 ]
+const categorias = grupos.flatMap(([, campos]) => campos)
 
 export default function PreferenciasPush() {
   const [estado, setEstado] = useState(null)
@@ -38,9 +46,7 @@ export default function PreferenciasPush() {
     try {
       const { data, error } = await supabase.rpc('guardar_preferencias_push', {
         p_conta: preferencias.conta,
-        p_new_matches: preferencias.new_matches,
-        p_reminders: preferencias.reminders,
-        p_results: preferencias.results,
+        ...Object.fromEntries(categorias.map(([id]) => [`p_${id}`, preferencias[id]])),
       })
       if (error || data !== true) throw new Error()
       setEstado(preferencias)
@@ -54,8 +60,7 @@ export default function PreferenciasPush() {
 
   return (
     <section className="pn-item pn-preferencias" aria-labelledby="pn-preferencias-titulo">
-      <h3 id="pn-preferencias-titulo">Preferências de push</h3>
-      <p className="pn-nota">Escolhe os avisos que queres receber nos dispositivos ligados à tua conta.</p>
+      <h3 id="pn-preferencias-titulo">Preferências de notificações</h3>
       {!estado && <p role="status">A carregar preferências…</p>}
       {estado?.erro && <>
         <p role="alert" className="pn-erro">{estado.erro}</p>
@@ -66,9 +71,9 @@ export default function PreferenciasPush() {
       </>}
       {preferencias && (
         <form onSubmit={guardar}>
-          <fieldset disabled={aGuardar}>
-            <legend>Tipos de aviso</legend>
-            {categorias.map(([id, nome]) => (
+          {grupos.map(([grupo, campos]) => <fieldset key={grupo} disabled={aGuardar}>
+            <legend>{grupo}</legend>
+            {campos.map(([id, nome]) => (
               <label key={id}>
                 <input type="checkbox" checked={preferencias[id]} onChange={e => {
                   setPreferencias({ ...preferencias, [id]: e.target.checked })
@@ -77,10 +82,10 @@ export default function PreferenciasPush() {
                 {nome}
               </label>
             ))}
-            <button type="submit" disabled={categorias.every(([id]) => estado[id] === preferencias[id])}>
-              {aGuardar ? 'A guardar…' : 'Guardar preferências'}
-            </button>
-          </fieldset>
+          </fieldset>)}
+          <button type="submit" disabled={aGuardar || categorias.every(([id]) => estado[id] === preferencias[id])}>
+            {aGuardar ? 'A guardar…' : 'Guardar preferências'}
+          </button>
           {mensagem && <p role={mensagem.erro ? 'alert' : 'status'} className={mensagem.erro ? 'pn-erro' : undefined}>{mensagem.texto}</p>}
         </form>
       )}

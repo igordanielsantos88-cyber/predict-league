@@ -6,6 +6,7 @@ import { criarImagemResumoJornada, descarregarImagem } from './imagemResumoJorna
 import IconePainel from './IconePainel'
 import './liga.css'
 import { campeoesDaJornada } from './regrasCompeticao'
+import { FormaRecente } from './Competitividade'
 
 
 
@@ -391,8 +392,16 @@ function Liga({ competicaoId, jornadaInicial, abrirPerfil }) {
         >
           Por jornada
         </button>
+        <button type="button" className={`pl-liga-filtro ${tipoClassificacao === 'forma' ? 'ativo' : ''}`}
+          aria-pressed={tipoClassificacao === 'forma'} onClick={() => setTipoClassificacao('forma')}>
+          Forma
+        </button>
       </div>
 
+      {tipoClassificacao === 'forma' ? (
+        <FormaRecente competicaoId={competicaoId} abrirPerfil={abrirPerfil}
+          carregar={aCarregarAtual} versao={estado} />
+      ) : <>
       <div className="pl-liga-resumo">
         <span className={`pl-liga-contagem pl-liga-ligacao ${estadoLigacao === 'SUBSCRIBED' ? 'direto' : ''}`} role="status">
           <span aria-hidden="true" />
@@ -572,6 +581,7 @@ function Liga({ competicaoId, jornadaInicial, abrirPerfil }) {
             )}
           </>
         )}
+      </>}
     </div>
   )
 }

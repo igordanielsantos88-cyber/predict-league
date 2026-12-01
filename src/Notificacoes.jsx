@@ -50,6 +50,8 @@ function validarNotificacoes(data) {
 function categoria(tipo) {
   if (tipo === 'new_match') return 'Novo jogo'
   if (tipo === 'match_result') return 'Resultado'
+  if (tipo === 'challenge_invite' || tipo === 'challenge_result') return 'Desafio'
+  if (tipo === 'achievement') return 'Conquista'
   if (tipo === 'match_reminder' || tipo.startsWith('reminder_')) return 'Lembrete'
   return 'Aviso'
 }
@@ -66,7 +68,8 @@ function agruparPorJornada(avisos) {
   return [...entradas]
 }
 
-function Aviso({ aviso: n, aMarcar, carregando, marcar }) {
+function Aviso({ aviso: n, aMarcar, carregando, marcar, abrirCompeticao }) {
+  const secao = n.tipo === 'achievement' ? 'conquistas' : categoria(n.tipo) === 'Desafio' ? 'duelo' : null
   return (
     <li className={`pn-item${n.lida ? '' : ' pn-nova'}`}>
       <h3>{n.titulo}</h3>
@@ -74,7 +77,10 @@ function Aviso({ aviso: n, aMarcar, carregando, marcar }) {
         <time dateTime={n.criada_em}>{new Date(n.criada_em).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' })}</time>
       </div>
       <p>{n.mensagem}</p>
-      {(!n.lida || n.jogoId) && <div className="pn-acoes">
+      {(!n.lida || n.jogoId || (secao && abrirCompeticao)) && <div className="pn-acoes">
+        {secao && abrirCompeticao && <button type="button" onClick={() => abrirCompeticao(secao)}>
+          {secao === 'duelo' ? 'Ver desafios' : 'Ver conquistas'}
+        </button>}
         {n.jogoId && <a className="pn-ligacao" href={`/?jogo=${n.jogoId}`}>Ver jogo</a>}
         {n.tipo === 'match_result' && n.jornadaId && <a className="pn-ligacao" href={`/?jornada=${n.jornadaId}`}>Ver jornada</a>}
         {!n.lida && <button type="button" disabled={!!aMarcar || carregando} onClick={() => marcar('individual', n.id)}>
@@ -85,7 +91,7 @@ function Aviso({ aviso: n, aMarcar, carregando, marcar }) {
   )
 }
 
-export default function Notificacoes({ atualizarSino, naoLidasTotal }) {
+export default function Notificacoes({ atualizarSino, naoLidasTotal, abrirCompeticao }) {
   const [estado, setEstado] = useState({ itens: null, erro: '', carregando: true })
   const [filtro, setFiltro] = useState('todas')
   const [preferenciasVisitadas, setPreferenciasVisitadas] = useState(false)
@@ -277,7 +283,7 @@ export default function Notificacoes({ atualizarSino, naoLidasTotal }) {
   const visiveis = estado.itens?.filter(n => filtro === 'todas' || !n.lida) ?? []
   const grupos = agruparPorJornada(visiveis)
   const renderAviso = aviso => <Aviso key={aviso.id} aviso={aviso} aMarcar={aMarcar}
-    carregando={estado.carregando} marcar={marcar} />
+    carregando={estado.carregando} marcar={marcar} abrirCompeticao={abrirCompeticao} />
   return <section className="pl-notificacoes pl-secao" aria-label="As minhas notificações" aria-busy={estado.carregando}>
     <style>{estilos}</style>
     <div className="pn-topo">

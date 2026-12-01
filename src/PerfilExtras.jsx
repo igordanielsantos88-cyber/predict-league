@@ -85,14 +85,14 @@ export function SalaTrofeus({perfil,extra,campeoes,carregar}) {
   </section>
 }
 
-export function RecordesPerfil({perfil,extra}) {
+export function RecordesPerfil({perfil,extra,sequencia}) {
   const recorde=melhorJornadaPerfil(perfil.jornadas)
   const temJogos=perfil.jogador.pontuados>0
   return <section className="pl-perfil-card">
     <p className="pl-perfil-kicker">Marcas pessoais</p><h3>Recordes</h3>
     <div className="pl-perfil-recordes">
       <div><IconePainel nome="liga"/><strong>{recorde?valor(recorde.pontos)+' pts':'—'}</strong><span>Melhor jornada concluída</span><small>{recorde?.nome||'Sem recorde ainda'}</small></div>
-      <div><IconePainel nome="visto"/><strong>{temJogos?valor(extra.recordes.sequenciaAcertos):'—'}</strong><span>Maior sequência de acertos</span><small>Jogos consecutivos com pontos</small></div>
+      <div><IconePainel nome="visto"/><strong>{temJogos?valor(extra.recordes.sequenciaAcertos):'—'}</strong><span>Maior sequência de acertos</span><small>Sequência atual: {Number.isSafeInteger(sequencia) ? valor(sequencia) : '—'}</small></div>
       <div><IconePainel nome="subir"/><strong>{extra.recordes.melhorPosicao?extra.recordes.melhorPosicao+'.º':'—'}</strong><span>Melhor posição</span><small>Após jornadas concluídas</small></div>
     </div>
     <p className="pl-perfil-nota">Recordes da época selecionada. A sequência considera jogos terminados por ordem de início; uma falha ou ausência interrompe-a. A posição é partilhada em caso de empate por pontos e exatos.</p>

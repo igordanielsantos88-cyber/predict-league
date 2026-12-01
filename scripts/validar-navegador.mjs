@@ -184,6 +184,12 @@ async function participante(browser,config,nome) {
     await visivel(page.getByRole('heading',{name:'Tabela classificativa'}))
     await texto(page.locator('.pl-liga-eu'),'Jogador de teste')
     await captura(page,nome+'-classificacao')
+    await page.getByRole('button',{name:'Forma',exact:true}).click()
+    const forma=page.getByRole('region',{name:'Forma recente'})
+    await texto(forma,'Jogos com resultado publicado nesta época: 1')
+    await texto(forma.locator('.pl-liga-eu'),'Jogador de teste')
+    await captura(page,nome+'-forma')
+    await page.getByRole('button',{name:'Geral',exact:true}).click()
 
     // Perfil pessoal, adversário, seleção de época e duelo direto.
     await page.locator('.pl-liga-tabela').getByRole('button',{name:'Ver perfil de Jogador de teste',exact:true}).click()
@@ -193,6 +199,7 @@ async function participante(browser,config,nome) {
     await texto(page.locator('.pl-perfil-medalhas'),'Campeão da jornada')
     await texto(page.locator('.pl-perfil-recorde'),'Jornada 1')
     await visivel(page.getByRole('heading',{name:'Recordes',exact:true}))
+    await visivel(page.getByText('Sequência atual: 1',{exact:true}))
     await visivel(page.getByRole('heading',{name:'Rivalidade',exact:true}))
     await visivel(page.getByRole('heading',{name:'Histórico de carreira',exact:true}))
     await texto(page.locator('.pl-perfil-rival'),'Adversário de teste')
@@ -219,6 +226,32 @@ async function participante(browser,config,nome) {
     await visivel(page.getByRole('heading',{name:'Frente a frente',exact:true}))
     await visivel(page.locator('.pl-duelo-jogador.outro').getByRole('heading',{name:'Administrador de teste',exact:true}))
     assert.equal(await page.locator('#pl-duelo-epoca').inputValue(),'20000000-0000-4000-8000-000000000002')
+    const desafios=page.getByRole('region',{name:'Desafios da jornada'})
+    assert.equal(await desafios.getByRole('button',{name:/Desafiar/}).count(),0,'Épocas anteriores não permitem desafios')
+    await page.locator('#pl-duelo-epoca').selectOption('')
+    await desafios.getByRole('button',{name:'Desafiar Administrador de teste',exact:true}).click()
+    await texto(desafios,'A aguardar resposta')
+    assert.equal(estado.desafios.length,1)
+    await captura(page,nome+'-desafios')
+
+    const abrirAvisos = page.getByRole('button',{name:/^Abrir notificações|^Avisos(?: \(|$)/})
+    await abrirAvisos.click()
+    await visivel(page.getByRole('heading',{name:'Desafio concluído'}))
+    await page.locator('summary').getByText('Preferências de notificações',{exact:true}).click()
+    await page.getByRole('checkbox',{name:'Medalhas e distinções'}).check()
+    await page.getByRole('button',{name:'Guardar preferências'}).click()
+    await visivel(page.getByText('Preferências guardadas.',{exact:true}))
+    assert.equal(estado.preferencias.achievements,true)
+    await page.getByRole('button',{name:'Ver desafios',exact:true}).click()
+    await texto(desafios,'A aguardar resposta')
+
+    await abrirAvisos.click()
+    await page.getByRole('button',{name:'Ver conquistas',exact:true}).click()
+    await visivel(page.getByRole('heading',{name:'Em forma',exact:true}))
+    await visivel(page.getByRole('heading',{name:'Três plenos',exact:true}))
+    await page.getByText('Jogador da Semana e do Mês',{exact:true}).click()
+    await visivel(page.getByText(/Semana de .*Partilhada/))
+    await captura(page,nome+'-distincoes')
     await inicio(page)
     await page.locator('.pl-home-perfil').click()
     await visivel(page.locator('.pl-perfil-identidade').getByRole('heading',{name:'Jogador de teste',exact:true}))
@@ -269,7 +302,7 @@ async function participante(browser,config,nome) {
     }
     validarPedidos(estado)
     assert.deepEqual(erros,[],'Erros JavaScript não tratados')
-    console.log('APROVADO: '+nome+' — login, prognóstico, jogo adiado/sem horário, centro de jogo, simulação, destaques, chat por jogo, classificação, perfis, fotografia, troféus, recordes, rivalidade, carreira, chat, sessão e layout')
+    console.log('APROVADO: '+nome+' — login, prognóstico, centro de jogo, classificação, forma, perfis, sequência, desafios, distinções, avisos e preferências, chat, sessão e layout')
   } finally {await contexto.close()}
 }
 

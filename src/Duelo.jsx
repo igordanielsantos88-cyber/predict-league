@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import IconePainel from './IconePainel'
 import './duelosConquistas.css'
+import { DesafiosJornada } from './Competitividade'
 
 
 function AvatarDuelo({ nome }) {
@@ -146,6 +147,8 @@ export default function Duelo({ competicaoId, adversarioInicial = null, epocaIni
       {erro && <div className="pl-duelo-erro" role="alert"><p>{erro}</p>
         <button type="button" onClick={() => { setSelecao(null); setCatalogo(null); setAtualizacao(v => v + 1) }}>Repor seleção</button>
       </div>}
+      {competicaoId && <DesafiosJornada key={competicaoId} competicaoId={competicaoId}
+        adversario={outro} epocaId={dados?.epoca.id} atualizacao={atualizacao} />}
       {dados && <>
         {dados.epoca.teste && <p className="pl-duelo-aviso"><strong>Época de teste: {dados.epoca.nome}</strong><br />Estes dados não contam para o ranking histórico oficial.</p>}
         {!outro && <div className="pl-duelo-painel"><p>Ainda não existe outro participante aprovado nesta competição para comparar contigo.</p></div>}
