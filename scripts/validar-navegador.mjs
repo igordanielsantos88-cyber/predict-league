@@ -73,6 +73,9 @@ async function recuperacao(browser,config,nome) {
 
     await abrirConta(page,'participant')
     await visivel(page.getByRole('heading',{name:'A tua liga',exact:true}))
+    // Navegar após o Início carregar, sem interromper os efeitos do documento anterior.
+    await texto(page.locator('.pl-home-summary'),'0 de 1 guardados')
+    await visivel(page.locator('.pl-home-round'))
     await page.goto(`${origem}/?recuperar=confirmar`)
     await texto(page.getByRole('alert'),'Esta ligação já não está disponível.')
     assert.equal(await password.count(),0)
