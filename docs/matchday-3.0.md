@@ -2,7 +2,7 @@
 
 ## Objetivo e estado
 
-Direção visual escolhida por Igor em 12 de dezembro de 2026 para preparar a atualização após o fim da época atual. Esta alteração integra o desenho no código existente de Início, Jogos e Classificação. A validação identificou também uma falha anterior na recuperação da palavra-passe em WebKit, corrigida nesta branch. A publicação continua dependente de validação e aprovação.
+Direção visual escolhida por Igor em 12 de dezembro de 2026 para preparar a atualização após o fim da época atual. Esta alteração integra o desenho no código existente de Início, Jogos, Classificação e Avisos. A validação identificou também uma falha anterior na recuperação da palavra-passe em WebKit, corrigida nesta branch. A publicação continua dependente de validação e aprovação.
 
 A base é a versão `5bbb75648a59dc25ab68155e6ee3a165c4706775` da `main`. A branch de trabalho é `design/matchday-3.0`; a antiga `develop` não foi usada como base porque lhe faltam alterações já presentes na aplicação.
 
@@ -15,7 +15,7 @@ A base é a versão `5bbb75648a59dc25ab68155e6ee3a165c4706775` da `main`. A bran
 - A navegação mantém Início, Jogos, Classificação, Avisos e Mais. As restantes áreas continuam acessíveis.
 - A cor de fundo e a cor do navegador/PWA acompanham o novo tema. Os ícones existentes não foram redesenhados nesta fase.
 
-Não foram alterados contratos de dados, regras de pontuação, rascunhos, prazos, lógica de notificações ou dependências.
+O tema preserva regras de pontuação, rascunhos, prazos e dependências. A continuação descrita abaixo acrescenta avisos de retificação e a respetiva referência ao histórico, mantendo os contratos de autenticação e leitura existentes.
 
 ## Correção da recuperação de acesso
 
@@ -27,7 +27,7 @@ Uma resposta antiga de `getUser` ou `updateUser` também já não pode substitui
 
 O teste de navegação passou a esperar pelo resumo e pela última jornada visíveis antes de abrir deliberadamente a confirmação sem token. Antes disso, navegava logo que o título aparecia, enquanto os efeitos do documento anterior ainda iniciavam pedidos. Não foram removidas assertions, filtrados erros, acrescentadas esperas fixas ou alteradas regras CORS. O comportamento observado é compatível com a classificação de pedidos durante substituição de documento descrita em [Playwright #43120](https://github.com/microsoft/playwright/issues/43120).
 
-## Verificação desta alteração
+## Verificação inicial do tema e recuperação
 
 - `npm test`: 40 testes aprovados — os 33 anteriores e sete regressões do controlo da recuperação.
 - `npm run lint`: sem erros; mantém os 14 avisos já existentes na base.
@@ -52,7 +52,32 @@ Em 12 de dezembro foram obtidas, por consultas exclusivamente aos catálogos da 
 
 A captura privada permitiu executar **88 verificações** em PostgreSQL 17.12 descartável (referência remota 17.11). As escritas de resultado/correção usaram `authenticated`, administrador fictício, RLS capturada e os triggers originais ativos. Foram confirmados 3/1/0, bónus 6/2/0, correção de 2–1 para 0–1, repetição sem pontos duplicados, classificações geral/por jornada/acumulada, painel, desempates e recusas de bónus/resultado inválidos. As 12 funções instaladas, a vista e os dois triggers foram comparados com a captura.
 
-Esta prova não abrange Auth real, notificações, push, auditoria, histórico de correções ou Realtime. A collation local é `C` e os nomes de desempate são ASCII. O relatório privado e o pacote de referência incluem origem, hashes, SQL, harness e saídas. As definições continuam fora deste repositório e os 88 casos ainda não fazem parte do CI; os testes SQL atuais do CI têm outro âmbito.
+Esta prova inicial não abrange Auth real, notificações, push, auditoria, histórico de correções ou Realtime. A collation local é `C` e os nomes de desempate são ASCII. O relatório privado e o pacote de referência incluem origem, hashes, SQL, harness e saídas. As definições continuam fora deste repositório e os 88 casos ainda não fazem parte do CI; os testes SQL atuais do CI têm outro âmbito.
+
+## Retificações e centro de avisos
+
+Uma correção de resultado já ficava no histórico administrativo, mas não criava um aviso para os participantes. A migração `20261212224000_avisos_retificacao_resultado.sql` acrescenta um aviso por evento e membro aprovado da competição, preservando o aviso original. Repetir o mesmo marcador não cria novo evento; uma mudança posterior, incluindo o regresso legítimo a um marcador anterior, cria outro aviso.
+
+O aviso apresenta marcador anterior/novo, prognóstico e pontos anteriores/recalculados. Os pontos novos são lidos da vista de pontuação. A fotografia anterior usa a regra 3/1/0, com bónus 2×, validada na referência desta versão; uma mudança futura dessa regra exige rever este cálculo histórico. Quem não fez prognóstico recebe essa indicação. A referência ao evento e o índice único por evento/destinatário impedem duplicação do mesmo aviso.
+
+O centro de avisos passa a ter o filtro **Retificações**, além de Todas e Por ler. As retificações são entradas individuais, com destaque azul e contexto histórico; os restantes avisos continuam agrupados por jornada. As ligações a jogo/jornada usam os destinos autorizados pelo servidor. Mantêm-se marcação individual, marcação de todos, desfazer, atualização e invalidação da sessão. O filtro cobre apenas os últimos 50 avisos carregados.
+
+### Verificação da integração
+
+- 52 testes unitários aprovados: 40 anteriores e 12 das funções de apresentação dos avisos.
+- Lint sem erros e com os 14 avisos herdados; build completo React 19/Vite aprovado com origem local e chave fictícia.
+- A suite geral de navegador passou em Chromium desktop e WebKit/iPhone emulado, incluindo notificações, preferências e sessão.
+- O teste focal `tests/browser/avisos/executar.mjs` usa a aplicação completa e o backend fictício. Cobre retificações separadas, agrupamento dos resultados, filtros, teclado/foco, leitura/desfazer, falhas de servidor, destinos, saída da conta, áreas táteis e largura. Executa Chromium a 1440/390/320 px e WebKit/iPhone emulado. Integra agora o job de navegador do CI.
+- PostgreSQL 17.12 descartável: **127 asserções aprovadas**, 88 de pontuação e 39 de avisos. A regressão foi observada antes da migração (zero avisos onde eram esperados dois) e passou depois. Casos adicionais incluem bónus 2→6→0, membro sem prognóstico, permissões e destinos de outro utilizador, conta pendente, inscrição removida, época concluída, competição inativa e rollback completo quando falha a inserção de um aviso.
+- A migração exata foi repetida numa nova base local na revisão final. A segunda aplicação na mesma base é recusada por coluna existente e reverte a transação sem alterar o esquema; a execução normal deve passar uma vez pelo registo de migrações.
+
+### Limites da integração
+
+O SQL depende do histórico e dos objetos de pontuação já existentes. O preflight recusa a aplicação se faltarem dependências; não resolve o baseline histórico incompleto do projeto. Não há preenchimento retroativo de avisos. Cinco funções da fixture de notificações foram reutilizadas exatamente das migrações públicas; a tabela inicial de avisos, a política SELECT e `obter_notificacoes` continuam a ser uma fixture reduzida, sem nova comparação com a base remota.
+
+O pacote SQL de reprodução permanece privado e fora do CI; esta migração contém apenas código novo e funções já presentes no repositório público. Não houve ligação a dados reais. REST, Realtime, Auth real, auditoria geral e cron não estão cobertos. Os escritores de resultados não foram alterados e a migração não resolve revisões fora de ordem entre fornecedores.
+
+**Push:** a fila atual não aceita o tipo novo. Este trabalho cria avisos dentro da aplicação; não ativa push de retificações. Preferências, revogação, deduplicação, prazo e destino do push continuam a requerer validação separada. WebKit emulado não substitui Safari num iPhone físico.
 
 ## Publicação e trabalho restante
 
@@ -62,7 +87,7 @@ Antes de lançar no fim da época:
 
 1. Rever o resultado visual com Igor e ajustar o que dificultar os palpites ou a consulta da classificação.
 2. Concluir o teste no Safari do iPhone físico, incluindo teclado, barra inferior, retorno à app, recuperação de acesso e comportamento instalado.
-3. Preservar a referência SQL e decidir a sua integração na validação automática. Validar separadamente avisos/histórico de correções e push, que ficaram fora do ensaio de recálculo.
+3. Preservar a referência SQL privada e decidir a sua integração na validação automática. Confirmar o esquema completo dos avisos num ambiente privado e validar push, REST/Auth/Realtime e iPhone físico antes de aprovar a migração/publicação.
 4. Confirmar o fecho da época e obter aprovação de publicação antes de integrar na `main` ou criar uma publicação.
 
 Não foram efetuados merge, alterações na base de dados ou publicação da aplicação nesta fase.

@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { supabase } from './supabase'
 import PushNotificacoes from './PushNotificacoes'
 import PreferenciasPush from './PreferenciasPush'
+import { TIPO_RETIFICACAO, FILTROS_AVISOS, categoriaAviso, filtrarAvisos, agruparPorJornada, destinoJornada, mensagemVazia } from './notificacoesMatchday.js'
+import matchdayEstilos from './notificacoesMatchday.css?raw'
 
 const estilos = `
 .pl-notificacoes { color:#e2e8f0; line-height:1.6; }
@@ -47,42 +49,26 @@ function validarNotificacoes(data) {
   return data
 }
 
-function categoria(tipo) {
-  if (tipo === 'new_match') return 'Novo jogo'
-  if (tipo === 'match_result') return 'Resultado'
-  if (tipo === 'challenge_invite' || tipo === 'challenge_result') return 'Desafio'
-  if (tipo === 'achievement') return 'Conquista'
-  if (tipo === 'match_reminder' || tipo.startsWith('reminder_')) return 'Lembrete'
-  return 'Aviso'
-}
-
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-function agruparPorJornada(avisos) {
-  const entradas = new Map()
-  for (const aviso of avisos) {
-    const chave = aviso.jornadaNome ? aviso.jornadaId : aviso.id
-    if (!entradas.has(chave)) entradas.set(chave, [])
-    entradas.get(chave).push(aviso)
-  }
-  return [...entradas]
-}
-
 function Aviso({ aviso: n, aMarcar, carregando, marcar, abrirCompeticao }) {
-  const secao = n.tipo === 'achievement' ? 'conquistas' : categoria(n.tipo) === 'Desafio' ? 'duelo' : null
+  const secao = n.tipo === 'achievement' ? 'conquistas' : categoriaAviso(n.tipo) === 'Desafio' ? 'duelo' : null
+  const retificacao = n.tipo === TIPO_RETIFICACAO
+  const jornadaHref = destinoJornada(n)
   return (
-    <li className={`pn-item${n.lida ? '' : ' pn-nova'}`}>
+    <li className={`pn-item${n.lida ? '' : ' pn-nova'}${retificacao ? ' pn-retificacao' : ''}`}>
       <h3>{n.titulo}</h3>
-      <div className="pn-meta"><span>{categoria(n.tipo)}</span><span>{n.lida ? 'Lida' : 'Por ler'}</span>
+      <div className="pn-meta"><span className="pn-tipo">{categoriaAviso(n.tipo)}</span><span>{n.lida ? 'Lida' : 'Por ler'}</span>
         <time dateTime={n.criada_em}>{new Date(n.criada_em).toLocaleString('pt-PT', { dateStyle: 'short', timeStyle: 'short' })}</time>
       </div>
       <p>{n.mensagem}</p>
-      {(!n.lida || n.jogoId || (secao && abrirCompeticao)) && <div className="pn-acoes">
+      {retificacao && <p className="pn-nota-historica">Pontuação no momento da retificação. Consulta o jogo para veres os dados atuais.</p>}
+      {(!n.lida || n.jogoId || jornadaHref || (secao && abrirCompeticao)) && <div className="pn-acoes">
         {secao && abrirCompeticao && <button type="button" onClick={() => abrirCompeticao(secao)}>
           {secao === 'duelo' ? 'Ver desafios' : 'Ver conquistas'}
         </button>}
         {n.jogoId && <a className="pn-ligacao" href={`/?jogo=${n.jogoId}`}>Ver jogo</a>}
-        {n.tipo === 'match_result' && n.jornadaId && <a className="pn-ligacao" href={`/?jornada=${n.jornadaId}`}>Ver jornada</a>}
+        {jornadaHref && <a className="pn-ligacao" href={jornadaHref}>Ver jornada</a>}
         {!n.lida && <button type="button" disabled={!!aMarcar || carregando} onClick={() => marcar('individual', n.id)}>
           {aMarcar === n.id ? 'A guardar…' : 'Marcar como lida'}
         </button>}
@@ -280,20 +266,20 @@ export default function Notificacoes({ atualizarSino, naoLidasTotal, abrirCompet
   }, [atualizarSino])
 
   const naoLidas = estado.itens?.filter(n => !n.lida).length
-  const visiveis = estado.itens?.filter(n => filtro === 'todas' || !n.lida) ?? []
+  const visiveis = filtrarAvisos(estado.itens, filtro)
   const grupos = agruparPorJornada(visiveis)
   const renderAviso = aviso => <Aviso key={aviso.id} aviso={aviso} aMarcar={aMarcar}
     carregando={estado.carregando} marcar={marcar} abrirCompeticao={abrirCompeticao} />
   return <section className="pl-notificacoes pl-secao" aria-label="As minhas notificações" aria-busy={estado.carregando}>
-    <style>{estilos}</style>
+    <style>{estilos + '\n' + matchdayEstilos}</style>
     <div className="pn-topo">
       <span className="pn-contador">{naoLidas == null ? '—' : naoLidas} por ler nos últimos 50 avisos</span>
       <button type="button" disabled={estado.carregando || !!aMarcar} onClick={atualizar}>Atualizar</button>
     </div>
-    <p className="pn-nota">Avisos pessoais da tua conta, incluindo épocas de teste. Mostramos até 50 avisos. Cada grupo fica na posição do seu aviso mais recente.</p>
-    <div className="pn-acoes">
-      <button type="button" aria-pressed={filtro === 'todas'} onClick={() => setFiltro('todas')}>Todas</button>
-      <button type="button" aria-pressed={filtro === 'nao-lidas'} onClick={() => setFiltro('nao-lidas')}>Por ler</button>
+    <p className="pn-nota">Avisos da tua conta, incluindo épocas de teste. As retificações aparecem em separado.</p>
+    <div className="pn-acoes pn-filtros" role="group" aria-label="Filtrar avisos">
+      {FILTROS_AVISOS.map(opcao => <button key={opcao.id} type="button"
+        aria-pressed={filtro === opcao.id} onClick={() => setFiltro(opcao.id)}>{opcao.nome}</button>)}
     </div>
     <div className="pn-acoes">
       <button type="button" disabled={estado.carregando || !!aMarcar || !(naoLidasTotal ?? naoLidas)}
@@ -304,7 +290,7 @@ export default function Notificacoes({ atualizarSino, naoLidasTotal, abrirCompet
     {estado.carregando && <p role="status">A carregar notificações…</p>}
     {estado.erro && <p role="alert" className="pn-erro">{estado.erro}</p>}
     {erroMarcacao && <p role="alert" className="pn-erro">{erroMarcacao}</p>}
-    {estado.itens && !estado.carregando && !visiveis.length && <p>{filtro === 'nao-lidas' ? 'Não tens avisos por ler entre os últimos 50.' : 'Ainda não tens notificações.'}</p>}
+    {estado.itens && !estado.carregando && !visiveis.length && <p>{mensagemVazia(filtro)}</p>}
     <ul className="pn-lista">{grupos.map(([id, avisos]) => {
       if (avisos.length === 1) return renderAviso(avisos[0])
       const porLer = avisos.filter(aviso => !aviso.lida).length
@@ -322,7 +308,7 @@ export default function Notificacoes({ atualizarSino, naoLidasTotal, abrirCompet
         </li>
       )
     })}</ul>
-    <p className="pn-nota">Esta lista atualiza a cada minuto enquanto está aberta e visível. Os avisos refletem o momento em que foram criados; consulta os jogos para veres os dados atuais.</p>
+    <p className="pn-nota">Atualiza a cada minuto enquanto estás nesta página. Os avisos guardam o estado do jogo quando foram criados.</p>
     <details className="pn-item pn-grupo" onToggle={evento => {
       if (evento.currentTarget.open) setPreferenciasVisitadas(true)
     }}>
