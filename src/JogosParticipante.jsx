@@ -52,12 +52,12 @@ function LinhaJogo({ jogo, aberto, alternar, golosCasa, golosFora, estado, class
       </span>
       <span className="pl-jogo-linha-marcador">
         {temResultado ? (
-          <><span className="pl-jogo-etiqueta-sr">Resultado oficial: </span><strong>{golosCasa} – {golosFora}</strong><small>Final</small></>
-        ) : <><time dateTime={jogo.kickoff}>{instanteJogo(jogo) === null ? '—' : horaDoJogo.format(new Date(jogo.kickoff))}</time><small>{jogo.is_bonus ? 'Bónus ×2' : 'Jogo'}</small></>}
+          <><small>Resultado oficial</small><strong>{golosCasa} – {golosFora}</strong></>
+        ) : <><small>{jogo.is_bonus ? 'Bónus ×2' : 'Início'}</small><time dateTime={jogo.kickoff}>{instanteJogo(jogo) === null ? '—' : horaDoJogo.format(new Date(jogo.kickoff))}</time></>}
       </span>
       <span className="pl-jogo-linha-info">
         <span className={`pl-jogo-linha-estado ${classeEstado}`}>{estado}</span>
-        {palpite && <span className="pl-jogo-linha-palpite">Palpite {palpite.casa} – {palpite.fora}</span>}
+        {palpite && <span className="pl-jogo-linha-palpite">Palpite <strong>{palpite.casa} – {palpite.fora}</strong></span>}
         {temResultado && jogo.is_bonus && <small className="pl-jogo-linha-palpite">Bónus ×2</small>}
       </span>
       <span className="pl-jogo-linha-seta"><IconePainel nome="avancar" tamanho={17} /></span>
@@ -442,21 +442,21 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
   return (
     <div className="pl-jogos">
       <header className="pl-jogos-header">
-        <p className="pl-jogos-kicker">Centro de jogos</p>
+        <p className="pl-jogos-kicker">Matchday · Centro de jogos</p>
         <h2 className="pl-jogos-titulo">Os meus prognósticos</h2>
-        <p className="pl-jogos-subtitulo">Faz os teus palpites e acompanha os resultados.</p>
+        <p className="pl-jogos-subtitulo">Escolhe um jogo, faz o teu palpite e acompanha os resultados.</p>
       </header>
 
       <section className="pl-jogos-resumo" aria-label="Prognósticos dos jogos futuros">
         <div className="pl-jogos-resumo-numeros">
-          <div><span className="pl-jogos-resumo-icon"><IconePainel nome="prognosticos" tamanho={20} /></span><strong>{porPrognosticar.size}</strong><span>Por preencher</span></div>
-          <div><span className="pl-jogos-resumo-icon guardado"><IconePainel nome="visto" tamanho={20} /></span><strong>{guardadosAbertos}</strong><span>Guardados</span></div>
-          <div><span className="pl-jogos-resumo-icon"><IconePainel nome="jornadas" tamanho={20} /></span><strong>{jogosAbertos}</strong><span>Jogos futuros</span></div>
+          <div><span>Por preencher</span><strong>{porPrognosticar.size}</strong></div>
+          <div><span>Guardados</span><strong>{guardadosAbertos}</strong></div>
+          <div><span>Jogos futuros</span><strong>{jogosAbertos}</strong></div>
         </div>
         {jogosAbertos > 0 ? (
           <div className="pl-jogos-progresso">
-            <progress max={jogosAbertos} value={guardadosAbertos} aria-label="Prognósticos guardados" />
             <p>{guardadosAbertos} de {jogosAbertos} guardados {porPrognosticar.size === 0 && <span><IconePainel nome="visto" tamanho={16} /> Tudo em dia</span>}</p>
+            <progress max={jogosAbertos} value={guardadosAbertos} aria-label="Prognósticos guardados" />
           </div>
         ) : <p className="pl-jogos-progresso-vazio">Sem jogos futuros com prognósticos abertos.</p>}
       </section>
@@ -592,7 +592,8 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
 
                       {golosCasa != null && golosFora != null ? (
                         <span className="pl-jogo-marcador">
-                          <span className="pl-jogo-etiqueta-sr">Resultado oficial: </span>{golosCasa}–{golosFora}
+                          <small>Resultado oficial</small>
+                          <strong>{golosCasa} – {golosFora}</strong>
                         </span>
                       ) : <span className="pl-jogo-versus">VS</span>}
 
@@ -605,14 +606,13 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
                     {resultado && resultado.points !== null && (
                       <div className={`pl-jogo-resultado ${resultado.exact_score ? 'exato' : resultado.points > 0 ? 'positivo' : 'negativo'}`}>
                         <div>
-                          <span className="pl-jogos-kicker">O teu prognóstico</span>
+                          <span className="pl-jogo-resultado-label">O teu palpite</span>
                           <strong className="pl-jogo-resultado-palpite">{guardado ? `${guardado.casa} – ${guardado.fora}` : '—'}</strong>
                           <p>{resultado.exact_score ? 'Resultado exato!' : resultado.points > 0 ? 'Tendência certa!' : 'Sem acerto'}</p>
                         </div>
                         <div className="pl-jogo-resultado-pontos">
-                          <IconePainel nome="liga" tamanho={23} />
+                          <span>Pontos ganhos</span>
                           <strong className="pl-jogo-pontos">+{resultado.points}</strong>
-                          <span>{resultado.points === 1 ? 'ponto' : 'pontos'}</span>
                         </div>
                       </div>
                     )}
@@ -620,8 +620,9 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
                     <div className="pl-jogo-divisor" />
 
                     {podePrognosticar ? (
-                      <div>
+                      <div className="pl-jogo-prognostico">
                         <p className="pl-jogo-palpite-titulo">O teu prognóstico</p>
+                        <p className="pl-jogo-palpite-ajuda">Introduz os golos de cada equipa.</p>
                         <div className="pl-jogo-inputs">
                           <CampoGolos nome={jogo.home_team} lado="Casa" valor={palpites[jogo.id]?.casa ?? ''}
                             desativado={aGuardar !== null} alterar={valor => alterarPalpite(jogo.id, 'casa', valor)} />

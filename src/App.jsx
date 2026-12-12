@@ -277,8 +277,8 @@ function App() {
 
         <header className="pl-topbar">
           <div className="pl-topbar-brand">
-            <MarcaPredictLeague />
-            <span>PREDICT LEAGUE</span>
+            <span className="pl-topbar-wordmark"><span>PREDICT</span>{' '}<strong>LEAGUE</strong></span>
+            <span className="pl-topbar-edition">MATCHDAY</span>
           </div>
 
           <div className="pl-topbar-actions">

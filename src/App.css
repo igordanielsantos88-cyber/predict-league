@@ -14,9 +14,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: 12px clamp(16px, 3vw, 36px);
-  background: #101927;
-  border-bottom: 1px solid var(--pl-borda);
+  padding: 16px clamp(16px, 3vw, 36px);
+  background: var(--pl-fundo);
+  border-bottom: 1px solid #203743;
 }
 .pl-topbar-brand {
   display: flex;
@@ -30,6 +30,9 @@
   letter-spacing: .025em;
 }
 .pl-brand-image { width: 36px; height: 36px; flex: 0 0 auto; border-radius: 9px; object-fit: contain; }
+.pl-topbar-wordmark { display: grid; gap: 1px; font-size: 21px; line-height: .96; letter-spacing: -.055em; font-weight: 900; font-style: italic; }
+.pl-topbar-wordmark strong { color: var(--pl-acento); font-weight: 900; }
+.pl-topbar-edition { color: var(--pl-secundario); font-size: 10px; font-weight: 650; letter-spacing: .14em; border-left: 1px solid var(--pl-borda); padding-left: 13px; margin-left: 4px; }
 .pl-topbar-actions { display: flex; align-items: center; gap: 10px; }
 .pl-logout, .pl-login-switch {
   background: var(--pl-superficie);
@@ -89,7 +92,9 @@
 .pl-login-link { display: grid; place-items: center; text-align: center; text-decoration: none; }
 .pl-login-message { margin-top: 18px; padding: 12px; background: var(--pl-superficie-elevada); border-radius: var(--pl-raio); text-align: center; color: var(--pl-texto); font-size: 13px; }
 @media (max-width: 600px) {
-  .pl-topbar-brand { font-size: 12px; letter-spacing: .015em; }
+  .pl-topbar-brand { gap: 8px; }
+  .pl-topbar-wordmark { font-size: 19px; }
+  .pl-topbar-edition { font-size: 9px; padding-left: 9px; margin-left: 2px; }
   .pl-brand-image { width: 32px; height: 32px; }
   .pl-topbar-actions { gap: 7px; }
   .pl-login-page { padding: 16px; }

@@ -106,9 +106,9 @@ function MinhaClassificacao({ jogadores, indice, movimentos, tipo }) {
   const abaixo = jogadores[indice + 1]
   const movimento = tipo === 'concluidas' ? movimentos.get(eu.user_id) : null
   return (
-    <section className="pl-liga-meu-cartao" aria-labelledby="pl-liga-minha-posicao">
+    <section className="pl-liga-meu-cartao pl-liga-minha-classificacao" aria-labelledby="pl-liga-minha-posicao">
       <div className="pl-liga-card-heading">
-        <div><p className="pl-liga-kicker">O meu desempenho</p><h3 id="pl-liga-minha-posicao" className="pl-liga-meu-titulo">A minha classificação</h3></div>
+        <div><p className="pl-liga-kicker">{tipo === 'jornada' ? 'Jornada selecionada' : tipo === 'concluidas' ? 'Jornadas concluídas' : 'Classificação geral'}</p><h3 id="pl-liga-minha-posicao" className="pl-liga-meu-titulo">A minha classificação</h3></div>
         <span className="pl-liga-icon"><IconePainel nome="estatisticas" /></span>
       </div>
       <div className="pl-liga-meus-numeros">
@@ -471,10 +471,7 @@ function Liga({ competicaoId, jornadaInicial, abrirPerfil }) {
         !erroAtual &&
         (tipoClassificacao !== 'jornada' || jornadaSelecionada) && (
           <>
-            <div className="pl-liga-destaques">
-              <Podio jogadores={classificacaoVisivel} utilizadorAtual={utilizadorAtual} tipo={tipoClassificacao} abrirPerfil={abrirPerfil} />
-              <MinhaClassificacao jogadores={classificacaoVisivel} indice={minhaPosicaoVisivel} movimentos={movimentosParaMostrar} tipo={tipoClassificacao} />
-            </div>
+            <MinhaClassificacao jogadores={classificacaoVisivel} indice={minhaPosicaoVisivel} movimentos={movimentosParaMostrar} tipo={tipoClassificacao} />
 
             {tipoClassificacao === 'jornada' && (
               <ResumoJornada key={`${competicaoId}:${jornadaSelecionada}`}
@@ -579,6 +576,7 @@ function Liga({ competicaoId, jornadaInicial, abrirPerfil }) {
                 </div>
               </section>
             )}
+            <Podio jogadores={classificacaoVisivel} utilizadorAtual={utilizadorAtual} tipo={tipoClassificacao} abrirPerfil={abrirPerfil} />
           </>
         )}
       </>}
