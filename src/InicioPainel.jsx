@@ -110,7 +110,6 @@ function ResumoJogador({ resumo, aCarregar, erro, competicaoId, abrir }) {
     <section className="pl-home-card pl-home-summary" aria-labelledby="pl-home-resumo" aria-busy={aCarregar}>
       <div className="pl-home-card-heading">
         <div><p className="pl-home-kicker">O meu desempenho</p><h2 id="pl-home-resumo">A minha classificação</h2></div>
-        <span className="pl-home-icon"><IconePainel nome="estatisticas" /></span>
       </div>
       <div className="pl-home-metrics">
         <button type="button" className="pl-home-metric" disabled={!competicaoId} onClick={() => abrir('liga')}>
@@ -180,17 +179,16 @@ export default function InicioPainel({ resumo, aCarregar, erro, competicaoId, ab
   return (
     <main className="pl-home">
       <header className="pl-home-header">
-        <div><p className="pl-home-kicker">A tua competição</p><h1>A tua liga</h1><p className="pl-home-muted">Acompanha os jogos e sobe na classificação.</p></div>
+        <div><p className="pl-home-kicker">Matchday</p><h1>A tua <span>liga</span></h1><p className="pl-home-muted">Acompanha os jogos e sobe na classificação.</p></div>
         <button type="button" className="pl-refresh pl-home-refresh" disabled={aCarregar || !competicaoId} onClick={atualizar}>
           <IconePainel nome="atualizar" tamanho={18} /><span>Atualizar</span>
         </button>
       </header>
       {erro && <p className="pl-home-error" role="alert">Não foi possível atualizar o resumo. Tenta novamente.</p>}
-      <button type="button" className="pl-home-perfil" disabled={!competicaoId} onClick={() => abrir('perfil')}><span className="pl-home-icon"><IconePainel nome="perfil" tamanho={23} /></span><span><strong>O meu perfil</strong><small>Estatísticas, medalhas e recordes</small></span><IconePainel nome="avancar" tamanho={18} /></button>
       <div className="pl-home-grid">
         <section className="pl-home-card pl-home-hero" aria-labelledby="pl-home-jogo" aria-busy={aCarregar}>
           <div className="pl-home-card-heading">
-            <div><p className="pl-home-kicker">Centro de jogos</p>
+            <div><p className="pl-home-kicker">Em destaque</p>
               <h2 id="pl-home-jogo">{resultado ? 'Último resultado' : proximoPendente ? 'Próximo prognóstico' : 'Próximo jogo'}</h2></div>
             {destaque && <span className={`pl-home-status ${porPreencher ? 'pendente' : jogo?.prognosticado ? 'guardado' : ''}`}>
               {resultado ? 'Terminado' : porPreencher ? 'Por preencher' : !prazoAberto ? 'Prazo encerrado' : jogo?.prognosticado ? 'Guardado' : 'Agendado'}
@@ -243,6 +241,7 @@ export default function InicioPainel({ resumo, aCarregar, erro, competicaoId, ab
         )}
         {competicaoId && <UltimaJornada key={competicaoId} competicaoId={competicaoId} abrir={abrir} atualizacao={atualizacao} />}
       </div>
+      <button type="button" className="pl-home-perfil" disabled={!competicaoId} onClick={() => abrir('perfil')}><span className="pl-home-icon"><IconePainel nome="perfil" tamanho={23} /></span><span><strong>O meu perfil</strong><small>Estatísticas, medalhas e recordes</small></span><IconePainel nome="avancar" tamanho={18} /></button>
       <section className="pl-home-shortcuts" aria-labelledby="pl-home-shortcuts">
         <h2 id="pl-home-shortcuts">Explorar a liga</h2>
         <div>

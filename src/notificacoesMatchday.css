@@ -1,0 +1,48 @@
+/* Matchday tokens shared with index.css. Scoped to the notification centre. */
+.pl-notificacoes { text-align:left; }
+.pl-notificacoes .pn-topo { gap:8px; }
+.pl-notificacoes .pn-contador {
+  border:0; border-radius:0; padding:0; color:var(--pl-secundario); font-size:14px;
+  font-variant-numeric:tabular-nums;
+}
+.pl-notificacoes button,.pl-notificacoes .pn-ligacao {
+  min-height:44px; padding:10px 12px; border:1px solid var(--pl-borda);
+  border-radius:10px; color:var(--pl-texto); background:var(--pl-superficie-elevada);
+  display:inline-flex; align-items:center; justify-content:center; text-align:center;
+  max-width:100%; overflow-wrap:anywhere; font-size:14px; font-weight:650;
+}
+.pl-notificacoes button[aria-pressed=true] {
+  background:var(--pl-acento); color:var(--pl-sobre-acento); border-color:var(--pl-acento);
+}
+.pl-notificacoes button:focus-visible,.pl-notificacoes .pn-ligacao:focus-visible,
+.pl-notificacoes .pn-grupo summary:focus-visible { outline:2px solid var(--pl-acento); outline-offset:2px; }
+.pl-notificacoes .pn-filtros { margin:16px 0 12px; gap:6px; }
+.pl-notificacoes .pn-filtros button { flex:0 1 auto; }
+.pl-notificacoes .pn-item { min-width:0; border-color:var(--pl-borda); background:var(--pl-superficie); }
+.pl-notificacoes .pn-item h3 { color:var(--pl-texto); font-size:17px; line-height:1.35; }
+.pl-notificacoes .pn-meta,.pl-notificacoes .pn-nota { color:var(--pl-secundario); }
+.pl-notificacoes .pn-grupo summary { color:var(--pl-texto); min-height:44px; }
+.pl-notificacoes .pn-grupo .pn-contagem { color:var(--pl-secundario); }
+.pl-notificacoes .pn-nova { border-left:4px solid var(--pl-acento); }
+.pl-notificacoes .pn-retificacao {
+  background:linear-gradient(120deg,var(--pl-superficie-elevada),var(--pl-superficie) 85%);
+  border-left:4px solid var(--pl-azul);
+}
+.pl-dashboard .pl-secao .pn-retificacao.pn-nova { border-left-color:var(--pl-azul); }
+.pl-notificacoes .pn-retificacao .pn-tipo { color:var(--pl-azul); font-weight:750; }
+.pl-notificacoes .pn-retificacao .pn-nota-historica {
+  font-size:13px; color:var(--pl-secundario); padding-top:10px;
+  border-top:1px solid var(--pl-borda); margin:12px 0 0;
+}
+.pl-notificacoes .pn-preferencias input { accent-color:var(--pl-acento); }
+@media(max-width:360px) {
+  .pl-notificacoes .pn-item { padding:12px; }
+  .pl-notificacoes .pn-acoes { gap:6px; }
+  .pl-notificacoes .pn-filtros button { padding:8px 10px; }
+}
+.pl-dashboard .pl-secao.pl-notificacoes .pn-retificacao {
+  background:linear-gradient(120deg,var(--pl-superficie-elevada),var(--pl-superficie) 85%);
+  border-left:4px solid var(--pl-azul);
+}
+.pl-dashboard .pl-secao.pl-notificacoes .pn-grupo { padding:0; }
+.pl-dashboard .pl-secao.pl-notificacoes .pn-filtros button { font-size:14px; font-weight:650; }

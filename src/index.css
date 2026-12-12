@@ -1,21 +1,27 @@
-/* Predict League — tokens visuais partilhados. */
+/* Predict League 3.0 — direção visual Matchday. */
 :root {
   color-scheme: dark;
   --pl-fonte: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
-  --pl-fundo: #090d16;
-  --pl-superficie: #131d2b;
-  --pl-superficie-elevada: #192638;
-  --pl-borda: #2b3a4e;
-  --pl-texto: #f5f7fb;
-  --pl-secundario: #a7b5c9;
-  --pl-ouro: #e8c76a;
-  --pl-ouro-forte: #f0d477;
-  --pl-ouro-suave: #332b1c;
-  --pl-sobre-ouro: #211806;
+  --pl-fundo: #07131d;
+  --pl-superficie: #10232e;
+  --pl-superficie-elevada: #173140;
+  --pl-borda: #29404c;
+  --pl-texto: #f6fafb;
+  --pl-secundario: #b8cad5;
+  --pl-acento: #b8f34a;
+  --pl-acento-forte: #c9ff60;
+  --pl-acento-suave: #253b1b;
+  --pl-sobre-acento: #162508;
+  --pl-azul: #65c7ff;
+  /* Compatibilidade com as áreas existentes durante a transição visual. */
+  --pl-ouro: var(--pl-acento);
+  --pl-ouro-forte: var(--pl-acento-forte);
+  --pl-ouro-suave: var(--pl-acento-suave);
+  --pl-sobre-ouro: var(--pl-sobre-acento);
   --pl-sucesso: #86efac;
   --pl-erro: #fca5a5;
   --pl-raio: 12px;
-  --pl-raio-cartao: 16px;
+  --pl-raio-cartao: 14px;
   --pl-sombra: 0 12px 32px #00000029;
   font: 16px/1.5 var(--pl-fonte);
   color: var(--pl-texto);

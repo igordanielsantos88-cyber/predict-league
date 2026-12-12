@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabase } from './supabase'
+import { supabase, controloRecuperacao } from './supabase'
 import { MarcaPredictLeague } from './IconePainel'
 
 const pedido = '/?recuperar=pedido'
@@ -16,20 +16,27 @@ export default function RecuperacaoAcesso({ confirmar }) {
 
   useEffect(() => {
     if (!confirmar) return
-    let idRecuperacao = null
+    let recuperacaoObservada = null
     const prazo = window.setTimeout(() => setFase(fase => fase === 'validar' ? 'expirada' : fase), 5000)
+    function mostrarRecuperacao(recuperacao) {
+      if (!recuperacao) return
+      recuperacaoObservada = recuperacao
+      window.clearTimeout(prazo)
+      setConta(recuperacao)
+      setFase('alterar')
+    }
     const { data: { subscription } } = supabase.auth.onAuthStateChange((evento, sessao) => {
-      const id = sessao?.user?.id
-      if (evento === 'PASSWORD_RECOVERY' && id) {
-        idRecuperacao = id
-        window.clearTimeout(prazo)
-        setConta(id)
-        setFase('alterar')
-      } else if ((!id && evento === 'INITIAL_SESSION') || (idRecuperacao && id !== idRecuperacao)) {
+      const recuperacao = controloRecuperacao.obter()
+      if (evento === 'PASSWORD_RECOVERY' && recuperacao) {
+        mostrarRecuperacao(recuperacao)
+      } else if ((!sessao?.user?.id && evento === 'INITIAL_SESSION') ||
+        (recuperacaoObservada && recuperacao !== recuperacaoObservada)) {
         setConta(null)
         setFase(fase => fase === 'concluida' ? fase : 'expirada')
       }
     })
+    // Releitura após subscrever também cobre o intervalo entre render e efeito.
+    mostrarRecuperacao(controloRecuperacao.obter())
     return () => {
       window.clearTimeout(prazo)
       subscription.unsubscribe()
@@ -71,12 +78,15 @@ export default function RecuperacaoAcesso({ confirmar }) {
     setOcupado(true)
     setMensagem('')
     try {
-      const { data, error } = await supabase.auth.getUser()
-      if (error || data.user?.id !== conta) {
+      const confirmada = await controloRecuperacao.confirmar(conta)
+      if (controloRecuperacao.obter() !== conta) return
+      if (!confirmada) {
+        setConta(null)
         setFase('expirada')
         return
       }
       const { error: erroAlteracao } = await supabase.auth.updateUser({ password })
+      if (controloRecuperacao.obter() !== conta) return
       if (erroAlteracao) {
         setMensagem(erroAlteracao.code === 'same_password'
           ? 'Escolhe uma palavra-passe diferente da anterior.'
@@ -85,9 +95,13 @@ export default function RecuperacaoAcesso({ confirmar }) {
       }
       setPassword('')
       setRepeticao('')
+      controloRecuperacao.concluir(conta)
+      setConta(null)
       setFase('concluida')
     } catch {
-      setMensagem('Não foi possível guardar a palavra-passe. Tenta novamente.')
+      if (controloRecuperacao.obter() === conta) {
+        setMensagem('Não foi possível guardar a palavra-passe. Tenta novamente.')
+      }
     } finally {
       setOcupado(false)
     }
