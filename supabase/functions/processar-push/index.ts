@@ -2,6 +2,7 @@
 // verify_jwt=false APENAS nesta função; x-push-cron-secret é obrigatório.
 import { createClient } from 'npm:@supabase/supabase-js@2.119.0';
 import webpush from 'npm:web-push@3.6.7';
+import { consumirFila, destinoPush } from './fila.js';
 import { timingSafeEqual } from 'node:crypto';
 
 export function endpointPermitido(endpoint: string): boolean {
@@ -41,31 +42,29 @@ export async function handler(req: Request): Promise<Response> {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
     global: { fetch: (input, init) => fetch(input, { ...init, signal: AbortSignal.timeout(10000) }) },
   });
-  const inicio = Date.now();
-  let processados = 0, aceites = 0;
   async function rpc(nome: string, args = {}) {
     const { data, error } = await db.rpc(nome, args);
     if (error) throw new Error('database');
     return data;
   }
   try {
-    // Lotes pequenos. Não há trabalho em segundo plano depois da resposta HTTP.
-    while (processados < 5 && Date.now() - inicio < 20000) {
-      const item = await rpc('reservar_envio_push');
-      if (!item) break;
-      const concluir = (estado: string, http: number | null, erro: string | null, snapshot = item) =>
-        rpc('concluir_envio_push', {
+    const resultado = await consumirFila(() => rpc('reservar_envio_push'), async (item: { id: string; claimToken: string }) => {
+      const concluir = async (estado: string, http: number | null, erro: string | null, snapshot?: { p256dh: string; auth: string }) => {
+        const gravado = await rpc('concluir_envio_push', {
           p_fila_id: item.id, p_claim_token: item.claimToken, p_estado: estado,
-          p_http: http, p_erro: erro, p_p256dh: snapshot.p256dh, p_auth: snapshot.auth,
+          p_http: http, p_erro: erro, p_p256dh: snapshot?.p256dh ?? null, p_auth: snapshot?.auth ?? null,
         });
+        if (gravado !== true) throw new Error('Reserva já não válida');
+        return estado;
+      };
       const atual = await rpc('confirmar_envio_push', { p_fila_id: item.id, p_claim_token: item.claimToken });
-      if (!atual) { await concluir('cancelled', null, 'no_longer_eligible'); processados++; continue; }
+      if (!atual) { return concluir('cancelled', null, 'no_longer_eligible'); }
       if (!endpointPermitido(atual.endpoint)) {
-        await concluir('failed', null, 'endpoint_unsupported', atual); processados++; continue;
+        return concluir('failed', null, 'endpoint_unsupported', atual);
       }
       const segundos = Math.floor((Date.parse(atual.expiresAt) - Date.now()) / 1000);
       if (!Number.isFinite(segundos) || segundos < 1) {
-        await concluir('cancelled', null, 'no_longer_eligible', atual); processados++; continue;
+        return concluir('cancelled', null, 'no_longer_eligible', atual);
       }
       let pedido;
       try {
@@ -79,7 +78,7 @@ export async function handler(req: Request): Promise<Response> {
           TTL: Math.min(60, segundos), urgency: 'normal', topic: String(atual.id).replaceAll('-', ''),
         });
       } catch {
-        await concluir('failed', null, 'prepare_failed', atual); processados++; continue;
+        return concluir('failed', null, 'prepare_failed', atual);
       }
       const headers = new Headers();
       for (const [k,v] of Object.entries(pedido.headers)) {
@@ -91,23 +90,15 @@ export async function handler(req: Request): Promise<Response> {
           body: new Uint8Array(pedido.body), redirect: 'error', signal: AbortSignal.timeout(10000) });
       } catch {
         // Um timeout pode acontecer DEPOIS da aceitação: não arriscar duplicação.
-        await concluir('uncertain', null, 'transport_uncertain', atual); processados++; continue;
+        return concluir('uncertain', null, 'transport_uncertain', atual);
       }
       const status = resposta.status;
       const retryAfter = resposta.headers.get('retry-after');
       await resposta.body?.cancel().catch(() => {});
-      if (resposta.ok) {
-        await concluir('accepted', status, null, atual); aceites++;
-      } else if (status === 404 || status === 410) {
-        await concluir('failed', status, 'subscription_expired', atual);
-      } else if (status === 429 && (!retryAfter || /^\d+$/.test(retryAfter) && Number(retryAfter) <= 60)) {
-        await concluir('pending', status, 'rate_limited', atual);
-      } else {
-        await concluir(status >= 500 ? 'uncertain' : 'failed', status, 'provider_rejected', atual);
-      }
-      processados++;
-    }
-    return responder(200, { processados, aceites });
+      const [estado, motivo] = destinoPush(status, retryAfter);
+      return concluir(estado!, status, motivo, atual);
+    });
+    return responder(200, resultado);
   } catch {
     // Não devolver nem registar chaves, tokens, endpoints ou conteúdo privado.
     return responder(503, { erro: 'Processamento interrompido. Consultar os estados da fila.' });
