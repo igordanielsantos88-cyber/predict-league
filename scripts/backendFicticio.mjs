@@ -17,7 +17,7 @@ const ids = {
 const agora = Date.now()
 const data = deslocamento => new Date(agora + deslocamento).toISOString()
 const registoBase = { competition_id: competicao, season_id: epoca, jornada_id: jornada, home_crest: null, away_crest: null, is_bonus: false, home_score: null, away_score: null }
-const jogos = [
+const jogosIniciais = [
   { ...registoBase, id: jogoAberto, home_team: 'Clube Azul', away_team: 'Clube Dourado', kickoff: data(86400000), status: 'scheduled' },
   { ...registoBase, id: jogoAdiado, home_team: 'Clube Norte', away_team: 'Clube Sul', kickoff: data(172800000), status: 'postponed' },
   { ...registoBase, id: jogoSemHora, home_team: 'Clube Este', away_team: 'Clube Oeste', kickoff: null, status: 'scheduled' },
@@ -41,7 +41,8 @@ function sessao(user) {
 export async function instalarBackendFicticio(contexto, papel) {
   const user = { id:ids[papel], aud:'authenticated',role:'authenticated',email:`${papel}@example.invalid`,app_metadata:{provider:'email',providers:['email']},user_metadata:{display_name:'Conta de teste'},created_at:data(-86400000) }
   const perfil = {role:papel==='admin'?'admin':'participant',approval_status:papel==='pending'?'pending':'approved'}
-  const estado = { consultasCentro: 0, autorizarCentro: false, bloquearCentro: false, fotos: new Map(), gravados: [], mensagens: [{id:'mensagem-1',user_id:ids.admin,jogador:'Administrador de teste',mensagem:'Bem-vindo à liga de teste!',criada_em:data(-10000),match_id:null}], inesperados:[], chamadas:[] }
+  const jogos = structuredClone(jogosIniciais)
+  const estado = { jogos, consultasCentro: 0, autorizarCentro: false, bloquearCentro: false, fotos: new Map(), gravados: [], mensagens: [{id:'mensagem-1',user_id:ids.admin,jogador:'Administrador de teste',mensagem:'Bem-vindo à liga de teste!',criada_em:data(-10000),match_id:null}], inesperados:[], chamadas:[] }
   const { access_token, refresh_token, token_type, expires_in } = sessao(user)
   const fragmento = new URLSearchParams({ access_token, refresh_token, token_type, expires_in, type: 'recovery' })
   estado.ligacaoRecuperacao = `${origem}/?recuperar=confirmar#${fragmento}`
@@ -84,6 +85,7 @@ export async function instalarBackendFicticio(contexto, papel) {
     if(path==='/functions/v1/enviar-push' && method==='POST' && req.postDataJSON().acao==='configuracao') {
       return json({erro:'Push indisponível neste ambiente de teste.'},503)
     }
+    if(path==='/rest/v1/profiles' && estado.falhaPerfil) return json({message:'Falha simulada'},estado.falhaPerfil)
     if(papel==='pending') return path==='/rest/v1/profiles' ? linhas([perfil]) : falhar('Perfil pendente consultou '+path)
     if(path==='/rest/v1/profiles') return method==='HEAD' ? (papel==='admin'?vazio(200,{'content-range':'*/2'}):falhar('Participante consultou contagem administrativa')) : linhas([perfil])
     if(path==='/rest/v1/competitions') return linhas([{id:competicao}])

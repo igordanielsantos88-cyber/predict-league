@@ -1,3 +1,4 @@
+import { vigiarRegresso } from './atualizacao'
 import EmblemaEquipa from './EmblemaEquipa'
 import CentroJogo from './CentroJogo'
 import IconePainel from './IconePainel'
@@ -98,6 +99,13 @@ function EstadoGravacao({ estado }) {
   )
 }
 
+function consultarJogos(competicao, epoca, signal) {
+  return supabase.from('matches')
+    .select('id, home_team, away_team, home_crest, away_crest, kickoff, is_bonus, jornada_id, status, home_score, away_score')
+    .eq('competition_id', competicao).eq('season_id', epoca)
+    .order('kickoff', { ascending: true }).abortSignal(signal)
+}
+
 function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos', abrir }) {
   const [jogos, setJogos] = useState([])
   const [jornadas, setJornadas] = useState([])
@@ -124,36 +132,37 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
     cartao?.scrollIntoView({ block: 'start' })
   }, [jogoDaLigacao, aCarregar, erro])
 
+  const [aviso, setAviso] = useState('')
+  const atuais = useRef([])
+  const [versao, setVersao] = useState(0)
   useEffect(() => {
     let ativo = true
-    let emCurso = false
-    const controller = new AbortController()
+    let parar
+    const inicial = new AbortController()
 
-    async function atualizarPontos() {
-      if (document.visibilityState === 'hidden' || emCurso) return
-      setAgora(Date.now())
-      emCurso = true
-      try {
-        const { data, error } = await supabase.rpc('obter_meus_pontos').abortSignal(controller.signal)
-        if (ativo && !error) setHistorico(data || [])
-      } catch { /* Mantém o último histórico disponível. */ }
-      finally { emCurso = false }
+    function acompanhar(epoca) {
+      parar = vigiarRegresso(async signal => {
+        setAgora(Date.now())
+        try {
+          const limite = AbortSignal.any([signal, AbortSignal.timeout(15000)])
+          const [lista, pontos, rondas] = await Promise.all([
+            consultarJogos(competicaoId, epoca, limite),
+            supabase.rpc('obter_meus_pontos').abortSignal(limite),
+            supabase.from('jornadas').select('id, numero, nome')
+              .eq('season_id', epoca).order('numero', { ascending: true }).abortSignal(limite),
+          ])
+          if (!ativo) return
+          if (lista.error || rondas.error) throw new Error()
+          atuais.current = lista.data || []
+          setJogos(atuais.current)
+          setJornadas(rondas.data || [])
+          setHistorico(pontos.error ? [] : pontos.data || [])
+          setAviso(pontos.error ? 'Pontos temporariamente indisponíveis.' : '')
+        } catch {
+          if (ativo) setAviso('Jogos por atualizar. Nova tentativa automática dentro de 30 segundos.')
+        }
+      })
     }
-
-    const intervalo = setInterval(atualizarPontos, 30000)
-    window.addEventListener('focus', atualizarPontos)
-    document.addEventListener('visibilitychange', atualizarPontos)
-    return () => {
-      ativo = false
-      controller.abort()
-      clearInterval(intervalo)
-      window.removeEventListener('focus', atualizarPontos)
-      document.removeEventListener('visibilitychange', atualizarPontos)
-    }
-  }, [])
-
-  useEffect(() => {
-    let ativo = true
 
     async function carregarJogos() {
       try {
@@ -187,12 +196,7 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
 
         setJornadas(dadosJornadas || [])
 
-        const { data, error } = await supabase
-          .from('matches')
-          .select('id, home_team, away_team, home_crest, away_crest, kickoff, is_bonus, jornada_id, status, home_score, away_score')
-          .eq('competition_id', competicaoId)
-          .eq('season_id', epoca.id)
-          .order('kickoff', { ascending: true })
+        const { data, error } = await consultarJogos(competicaoId, epoca.id, inicial.signal)
 
         if (!ativo) return
 
@@ -201,7 +205,8 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
           return
         }
 
-        setJogos(data || [])
+        atuais.current = data || []
+        setJogos(atuais.current)
 
         const { data: { user }, error: erroUtilizador } =
           await supabase.auth.getUser()
@@ -254,16 +259,14 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
           if (!ativo) return
 
           if (erroPontuacoes) {
-            setErro(
-              'Erro ao carregar histórico: ' +
-              erroPontuacoes.message
-            )
+            setAviso('Pontos temporariamente indisponíveis.')
           } else {
             setHistorico(pontuacoes || [])
           }
         } else {
           setHistorico([])
         }
+        acompanhar(epoca.id)
       } catch {
         if (ativo) {
           setErro('Ocorreu um erro ao carregar os jogos.')
@@ -277,8 +280,10 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
 
     return () => {
       ativo = false
+      inicial.abort()
+      parar?.()
     }
-  }, [competicaoId])
+  }, [competicaoId, versao])
 
   function alterarPalpite(jogoId, equipa, golos) {
     const palpite = { ...palpites[jogoId], [equipa]: golos }
@@ -305,7 +310,7 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
       }
 
       const agora = Date.now()
-      const porId = new Map(jogos.map(jogo => [jogo.id, jogo]))
+      const porId = new Map(atuais.current.map(jogo => [jogo.id, jogo]))
       if (dados.some(dado => !prognosticoAberto(porId.get(dado.match_id), agora))) {
         setEstadoGravacao({ alvo, erro: true, texto: 'Um ou mais jogos já não estão disponíveis para prognosticar. Atualiza os jogos.' })
         return
@@ -436,11 +441,12 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
   }
 
   if (erro) {
-    return <p className="pl-jogos-mensagem pl-jogos-erro" role="alert">{erro}</p>
+    return <p className="pl-jogos-mensagem pl-jogos-erro" role="alert">{erro} <button type="button" onClick={() => { setACarregar(true); setErro(''); setAviso(''); setVersao(n => n + 1) }}>Tentar novamente</button></p>
   }
 
   return (
     <div className="pl-jogos">
+      {aviso && <p role="status">{aviso}</p>}
       <header className="pl-jogos-header">
         <p className="pl-jogos-kicker">Centro de jogos</p>
         <h2 className="pl-jogos-titulo">Os meus prognósticos</h2>
@@ -528,8 +534,8 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
                 const tempoRestante = instante === null ? null : instante - agora
                 const revelar = prognosticosRevelados(jogo, agora) && ['scheduled', 'finished'].includes(jogo.status)
 
-                const resultado = historico.find(
-                  item => item.match_id === jogo.id
+                const resultado = jogo.status === 'finished' && historico.find(
+                  item => item.match_id === jogo.id && item.home_score === jogo.home_score && item.away_score === jogo.away_score
                 )
                 const jogoEmDestaque = jogo.id === jogoDaLigacao
                 const guardado = prognosticosGuardados[jogo.id]
@@ -537,8 +543,8 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
                 const rascunho = temRascunho(palpite, guardado)
                 const gravacaoDoJogo = estadoGravacao?.alvo === jogo.id ? estadoGravacao : null
                 const temMarcador = jogo.status === 'finished' && jogo.home_score != null && jogo.away_score != null
-                const golosCasa = temMarcador ? jogo.home_score : resultado?.home_score
-                const golosFora = temMarcador ? jogo.away_score : resultado?.away_score
+                const golosCasa = temMarcador ? jogo.home_score : null
+                const golosFora = temMarcador ? jogo.away_score : null
                 const podePrognosticar = prognosticoAberto(jogo, agora)
 
                 const aberto = detalheAberto === jogo.id
@@ -658,7 +664,7 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
                     ) : revelar ? (
                       <div>
                         <p className="pl-jogo-encerrado">
-                          <IconePainel nome="cadeado" tamanho={17} /> {jogo.status === 'finished' ? 'Resultado oficial · Prognósticos encerrados.' : 'Prognósticos encerrados — aguarda o resultado oficial.'}
+                          <IconePainel nome="cadeado" tamanho={17} /> {temMarcador ? 'Resultado oficial · Prognósticos encerrados.' : tempoRestante <= -5400000 ? 'A aguardar confirmação do resultado oficial.' : 'Prognósticos encerrados — aguarda o resultado oficial.'}
                         </p>
 
                         <CentroJogo key={jogo.id} jogo={jogo} competicaoId={competicaoId} />

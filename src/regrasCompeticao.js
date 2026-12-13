@@ -47,3 +47,9 @@ export function criarControloSessao() {
     vigente(pedido) { return pedido.id === id && pedido.revisao === revisao && id !== null },
   }
 }
+
+export function falhaTemporaria(erro, status = erro?.status) {
+  return status === 0 || status === 408 || status === 429 || status >= 500 ||
+    erro?.name === 'AuthRetryableFetchError' || erro?.name === 'TimeoutError' ||
+    (status == null && erro instanceof TypeError)
+}

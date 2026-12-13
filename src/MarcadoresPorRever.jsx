@@ -1,3 +1,4 @@
+import { idadeRevisao, vigiarRegresso } from './atualizacao'
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { jogosSemLigacao, resumirPesquisa, mensagemPesquisa } from './diagnosticoMarcadores.js'
@@ -45,12 +46,10 @@ export default function MarcadoresPorRever({ epocaId, jogos, jornadas, ocupado, 
       }
     }
     atualizar()
-    const intervalo = setInterval(atualizar, 60000)
-    window.addEventListener('focus', atualizar)
+    const parar = vigiarRegresso(atualizar, 60000)
     return () => {
+      parar()
       pedido?.abort()
-      clearInterval(intervalo)
-      window.removeEventListener('focus', atualizar)
     }
   }, [epocaId])
 
@@ -106,12 +105,13 @@ export default function MarcadoresPorRever({ epocaId, jogos, jornadas, ocupado, 
     const jornada = jornadasPorId.get(jogo?.jornada_id)
     if (!jornada || jogo.football_data_match_id !== marcador.fornecedor_id ||
       (jogo.status === 'finished' && jogo.home_score != null && jogo.away_score != null)) return []
-    return [{ marcador, jogo, jornada }]
+    return [{ marcador, jogo, jornada, minutos: idadeRevisao(marcador.consultadoEm) }]
   })
 
+  const atrasados = porRever.filter(item => item.minutos >= 15).length
   return (
     <details className="pl-jornadas-pendencia">
-      <summary>Marcadores oficiais por rever{marcadores ? ` (${porRever.length})` : ''}</summary>
+      <summary>Marcadores oficiais por rever{marcadores ? ` (${porRever.length})` : ''}{atrasados > 0 && <strong> · {atrasados} em espera há pelo menos 15 min</strong>}</summary>
       <p>Os marcadores da Football-Data.org ficam aqui até confirmares a publicação de cada jogo.</p>
       <button type="button" className="pl-jornadas-botao-secundario"
         disabled={ocupado || aConsultar || associar} onClick={consultar}>
@@ -156,11 +156,12 @@ export default function MarcadoresPorRever({ epocaId, jogos, jornadas, ocupado, 
         </>}
         <p>Não são criados encontros nem publicados resultados. O horário original e os prognósticos mantêm-se.</p>
       </details>}
-      {porRever.map(({ jogo, jornada, marcador }) => (
+      {porRever.map(({ jogo, jornada, marcador, minutos }) => (
         <div key={jogo.id} className="pl-jornadas-jogo pl-jornadas-marcador-revisao">
           <div>
             <span className="pl-jornadas-contagem">{jornada.nome || `Jornada ${jornada.numero}`}</span>
             <div>{jogo.home_team} <strong>{marcador.casa} – {marcador.fora}</strong> {jogo.away_team}</div>
+            {minutos != null && <p>Consulta há {minutos} min · aguarda confirmação</p>}
             {marcador.houve_desempate && <small>Marcador dos 90 minutos</small>}
           </div>
           <button type="button" className="pl-jornadas-botao-secundario" disabled={ocupado}

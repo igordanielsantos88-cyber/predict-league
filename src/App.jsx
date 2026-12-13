@@ -5,7 +5,7 @@ import PainelParticipante from './PainelParticipante'
 import { prepararSaidaPush, concluirSaidaPush, vigiarSessaoPush } from './push'
 import IconePainel, { MarcaPredictLeague } from './IconePainel'
 import './App.css'
-import { acessoDoPerfil, criarControloSessao } from './regrasCompeticao'
+import { acessoDoPerfil, criarControloSessao, falhaTemporaria } from './regrasCompeticao'
 
 
 
@@ -33,6 +33,8 @@ function App() {
   const [aEntrar, setAEntrar] = useState(false)
   const [modoRegisto, setModoRegisto] = useState(false)
   const [nomeParticipante, setNomeParticipante] = useState('')
+  const [reporLigacao, setReporLigacao] = useState(false)
+  const repetir = useRef(null)
   const [acesso, setAcesso] = useState(null)
   const administrador = acesso?.papel === 'admin'
   const participante = acesso?.papel === 'participant'
@@ -75,6 +77,7 @@ function App() {
     let ativo = true
     let timer
     let controller
+    let tentativas = 0
     const controlo = criarControloSessao()
 
     function cancelar() {
@@ -92,19 +95,29 @@ function App() {
       try {
         const { data: { user }, error: erroUser } = await supabase.auth.getUser()
         if (!vigente()) return
-        if (erroUser || !user || user.id !== pedido.id) throw new Error('Sessão não confirmada.')
-        const { data: perfil, error } = await supabase.from('profiles')
-          .select('role, approval_status').eq('id', user.id).single().abortSignal(atual.signal)
+        if (erroUser) throw erroUser
+        if (!user || user.id !== pedido.id) throw new Error('Sessão não confirmada.')
+        const { data: perfil, error, status } = await supabase.from('profiles')
+          .select('role, approval_status').eq('id', user.id).single().abortSignal(AbortSignal.any([atual.signal, AbortSignal.timeout(15000)]))
         if (!vigente()) return
-        if (error) throw error
+        if (error) throw { status, error }
+        tentativas = 0
+        setReporLigacao(false)
         const novoAcesso = acessoDoPerfil(perfil, user.id)
         setAcesso(anterior => anterior?.id === novoAcesso?.id && anterior?.papel === novoAcesso?.papel ? anterior : novoAcesso)
         if (!novoAcesso) setMensagem('A tua conta ainda aguarda aprovação ou não tem acesso à competição.')
         else { setPassword(''); setMensagem('') }
-      } catch {
+      } catch (erro) {
         if (vigente()) {
           setAcesso(null)
-          setMensagem('Não foi possível confirmar a sessão. Volta a entrar.')
+          const temporaria = falhaTemporaria(erro)
+          setReporLigacao(temporaria)
+          if (temporaria) {
+            setPassword('')
+            timer = setTimeout(verificarSessao, Math.min(30000, 2000 * 2 ** tentativas++))
+          } else {
+            setMensagem('Não foi possível confirmar a sessão. Volta a entrar.')
+          }
         }
       } finally {
         if (vigente()) setAVerificarSessao(false)
@@ -122,6 +135,8 @@ function App() {
       const id = sessao?.user?.id ?? null
       const mudou = controlo.mudar(id)
       if (!id || mudou) {
+        tentativas = 0
+        setReporLigacao(false)
         cancelar()
         setAcesso(null)
         setNaoLidas(null)
@@ -141,12 +156,16 @@ function App() {
     const aoVoltar = () => {
       if (controlo.id && document.visibilityState !== 'hidden') agendar()
     }
+    repetir.current = agendar
+    window.addEventListener('online', aoVoltar)
     window.addEventListener('focus', aoVoltar)
     document.addEventListener('visibilitychange', aoVoltar)
     return () => {
       ativo = false
       cancelar()
       subscription.unsubscribe()
+      repetir.current = null
+      window.removeEventListener('online', aoVoltar)
       window.removeEventListener('focus', aoVoltar)
       document.removeEventListener('visibilitychange', aoVoltar)
     }
@@ -259,6 +278,16 @@ function App() {
     }
   }
 
+  if (reporLigacao) {
+    return <div className="pl-app"><div className="pl-login-page">
+      <section className="pl-login-card">
+        <p role="status">A restabelecer a ligação… Vamos tentar novamente.</p>
+        <button type="button" className="pl-logout" onClick={() => repetir.current?.()}>Tentar agora</button>
+        <button type="button" className="pl-logout" disabled={aSair} onClick={terminarSessao}>Sair</button>
+        {erroSaida && <p role="alert">{erroSaida}</p>}
+      </section>
+    </div></div>
+  }
   if (aVerificarSessao) {
     return (
       <div className="pl-app">

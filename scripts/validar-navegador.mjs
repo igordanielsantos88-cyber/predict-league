@@ -52,6 +52,76 @@ async function captura(page,nome) {
   await page.screenshot({path:resolve(pasta,nome+'.png'),fullPage:true,animations:'disabled'})
 }
 
+async function estabilidade(browser,config,nome) {
+  const ctx=await browser.newContext({...config,serviceWorkers:'block',reducedMotion:'reduce'})
+  const estado=await instalarBackendFicticio(ctx,'participant')
+  const page=await ctx.newPage()
+  const erros=[]
+  page.on('pageerror',err=>erros.push(err.message))
+  const voltar=()=>page.evaluate(()=>{
+    window.dispatchEvent(new Event('focus'))
+    document.dispatchEvent(new Event('visibilitychange'))
+    window.dispatchEvent(new Event('pageshow'))
+  })
+  const leituras=()=>estado.chamadas.filter(x=>x.path==='/rest/v1/matches').length
+  try {
+    await abrirConta(page,'participant')
+    await page.getByRole('button',{name:'Fazer prognóstico',exact:true}).click()
+    const d=page.locator('#detalhe-'+jogoAberto)
+    const campo=d.getByLabel('Golos de Clube Azul')
+    await campo.fill('3')
+    const aberto=estado.jogos.find(j=>j.id===jogoAberto)
+    if(nome==='iphone-emulado'){
+      const inicial=leituras()
+      aberto.kickoff=new Date(Date.now()+2*86400000).toISOString()
+      await d.locator('time[datetime="'+aberto.kickoff+'"]').waitFor({state:'visible',timeout:36000})
+      assert.equal(leituras()-inicial,1)
+      assert.equal(await campo.inputValue(),'3')
+      console.log('APROVADO: intervalo real de 30 s, uma leitura e rascunho preservado')
+    }
+    const antes=leituras()
+    aberto.kickoff=new Date(Date.now()+3*86400000).toISOString()
+    await voltar()
+    await visivel(d.locator('time[datetime="'+aberto.kickoff+'"]'))
+    assert.equal(leituras()-antes,1)
+    assert.equal(await campo.inputValue(),'3')
+    aberto.status='postponed'
+    await voltar()
+    await texto(d,'Jogo adiado.')
+    assert.equal(await d.getByRole('spinbutton').count(),0)
+    aberto.status='scheduled'
+    await voltar()
+    await visivel(campo)
+    assert.equal(await campo.inputValue(),'3')
+    await page.locator('.pl-jogo-linha').filter({hasText:'Clube Verde'}).click()
+    const final=page.locator('#detalhe-'+jogoTerminado)
+    await visivel(final.getByRole('heading',{name:'Centro de jogo',exact:true}))
+    const jogo=estado.jogos.find(j=>j.id===jogoTerminado)
+    jogo.home_score=4
+    await voltar()
+    await texto(final.locator('.pl-jogo-marcador'),'4–1')
+    jogo.status='scheduled'
+    jogo.home_score=jogo.away_score=null
+    await voltar()
+    await texto(final,'A aguardar confirmação')
+    assert.equal(await final.locator('.pl-jogo-marcador').count(),0)
+    estado.falhaPerfil=503
+    await voltar()
+    await visivel(page.getByText(/A restabelecer a ligação/))
+    assert.equal(await page.getByRole('button',{name:'Entrar',exact:true}).count(),0)
+    assert.equal(await page.locator('.pl-jogos').count(),0)
+    estado.falhaPerfil=0
+    await visivel(page.getByRole('heading',{name:'A tua liga',exact:true}))
+    assert.equal(estado.chamadas.filter(x=>x.path.endsWith('/logout')).length,0)
+    estado.falhaPerfil=401
+    await voltar()
+    await visivel(page.getByRole('button',{name:'Entrar',exact:true}))
+    validarPedidos(estado)
+    assert.deepEqual(erros,[])
+    console.log('APROVADO: '+nome+' — regresso agrupado, horário, adiamento, rascunho, correção, pendência, 503 e 401')
+  } finally {await ctx.close()}
+}
+
 async function recuperacao(browser,config,nome) {
   const contexto=await browser.newContext({...config,serviceWorkers:'block'})
   const estado=await instalarBackendFicticio(contexto,'participant')
@@ -350,7 +420,7 @@ try {
   await esperarServidor()
   for(const [engine,config,nome] of [[chromium,{viewport:{width:1440,height:900}},'desktop'],[webkit,devices['iPhone 13'],'iphone-emulado']]) {
     const browser=await engine.launch({headless:true})
-    try {await recuperacao(browser,config,nome);await participante(browser,config,nome);await administrador(browser,config,nome);if(nome==='desktop')await pendente(browser)}
+    try {await estabilidade(browser,config,nome);await recuperacao(browser,config,nome);await participante(browser,config,nome);await administrador(browser,config,nome);if(nome==='desktop')await pendente(browser)}
     finally {await browser.close()}
   }
 } finally {servidor.kill('SIGTERM')}

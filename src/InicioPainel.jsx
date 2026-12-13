@@ -1,3 +1,4 @@
+import { vigiarRegresso } from './atualizacao'
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import { descreverMovimento } from './movimentoClassificacao'
@@ -55,15 +56,7 @@ function UltimaJornada({ competicaoId, abrir, atualizacao }) {
       }
     }
     void carregar()
-    const intervalo = setInterval(carregar, 60000)
-    window.addEventListener('focus', carregar)
-    document.addEventListener('visibilitychange', carregar)
-    return () => {
-      pedido?.abort()
-      clearInterval(intervalo)
-      window.removeEventListener('focus', carregar)
-      document.removeEventListener('visibilitychange', carregar)
-    }
+    return () => pedido?.abort()
   }, [competicaoId, atualizacao])
 
   if (!estado?.jornadaId) {
@@ -158,6 +151,7 @@ export default function InicioPainel({ resumo, aCarregar, erro, competicaoId, ab
   const prazo = kickoff ? prazoRestante(kickoff, agora) : null
   const prazoAberto = kickoff && Date.parse(kickoff) > agora
   const porPreencher = Boolean(proximoPendente && prazoAberto)
+  useEffect(() => vigiarRegresso(() => atualizar(), 60000), [atualizar])
   useEffect(() => {
     if (!kickoff) return
     const ms = Date.parse(kickoff) - Date.now()
