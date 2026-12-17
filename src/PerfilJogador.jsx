@@ -1,3 +1,4 @@
+import EditorC from './EditorC'
 import { useEffect, useState } from 'react'
 import { supabase } from './supabase'
 import IconePainel from './IconePainel'
@@ -97,6 +98,8 @@ export default function PerfilJogador({competicaoId,jogadorInicial=null,abrir}) 
         {arquivo&&<p className="pl-perfil-arquivo-nota">Classificação final guardada. Sem detalhe jogo a jogo para calcular a taxa de acerto.</p>}
         {semDetalhe&&<p className="pl-perfil-arquivo-nota">{semDetalhe.legado?'Esta época antiga só tem registos por nome no Hall da Fama. Não está associada à conta.':'Ainda não existem jogos terminados ou classificações guardadas para esta época.'}</p>}
         <div className="pl-perfil-acoes">{perfil.meu?<><button className="pl-perfil-botao-destaque" type="button" onClick={()=>abrir('estatisticas')}>As minhas estatísticas <IconePainel nome="avancar" tamanho={17}/></button><button className="pl-perfil-botao" type="button" onClick={()=>abrir('conquistas')}>As minhas conquistas</button></>:<><button className="pl-perfil-botao-destaque" type="button" onClick={()=>abrir('duelo',{jogadorId:j.id,epocaId:perfil.epoca.id})}>Comparar comigo <IconePainel nome="duelo" tamanho={18}/></button><button className="pl-perfil-botao" type="button" onClick={()=>setSelecao(s=>({...s,jogadorId:null}))}>O meu perfil</button></>}</div>
+        {perfil.meu&&<EditorC key={j.id} j={j} abrir={abrir} atualizar={()=>setTentativa(n=>n+1)}/>}
+        <button className="pl-perfil-botao" onClick={()=>abrir('estatisticas',j.id)}>Afinidades de {j.nome}</button>
         {perfil.meu&&extra&&<EditorFotografia key={competicaoId+':'+j.id} competicaoId={competicaoId} foto={extra.foto} nome={j.nome} atualizar={atualizarFoto}/>}
       </section>
       {!extra&&!atual.complementos&&<p className="pl-perfil-extra-aviso">A fotografia, os recordes completos, a rivalidade e o histórico de carreira ainda não estão disponíveis neste ambiente. Os dados principais continuam acessíveis.</p>}
@@ -108,3 +111,4 @@ export default function PerfilJogador({competicaoId,jogadorInicial=null,abrir}) 
     </>}
   </div>
 }
+

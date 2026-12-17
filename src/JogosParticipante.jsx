@@ -3,6 +3,7 @@ import EmblemaEquipa from './EmblemaEquipa'
 import CentroJogo from './CentroJogo'
 import IconePainel from './IconePainel'
 import './jogosParticipante.css'
+import { ordenar } from './analiseC'
 import { instanteJogo, prognosticoAberto, prognosticosRevelados, lerPrognostico } from './regrasCompeticao'
 
 import { Fragment, useEffect, useRef, useState } from 'react'
@@ -415,7 +416,7 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
   const mostrarPendentes = filtroJogos === 'por-prognosticar'
   const mostrarRascunhos = filtroJogos === 'rascunhos'
   const mostrarPorPrazo = mostrarPendentes || mostrarRascunhos
-  const grupos = mostrarPorPrazo
+  const filtradosC = mostrarPorPrazo
     ? (jogosFiltrados.length ? [{
         id: filtroJogos,
         nome: mostrarRascunhos ? 'Rascunhos com prazo aberto' : 'Jogos por prognosticar',
@@ -427,6 +428,7 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
         jogos: jogosFiltrados.filter(jogo => jogo.jornada_id === jornada.id),
       }))
       .filter(jornada => jornada.jogos.length > 0)
+  const grupos = mostrarPorPrazo ? filtradosC : ordenar(filtradosC,agora)
   const mensagemForaDosCartoes = estadoGravacao && !grupos.some(grupo =>
     estadoGravacao.alvo === `grupo:${grupo.id}` || grupo.jogos.some(jogo =>
       estadoGravacao.alvo === jogo.id && detalheAberto === jogo.id && new Date(jogo.kickoff).getTime() > agora
@@ -447,6 +449,7 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
   return (
     <div className="pl-jogos">
       {aviso && <p role="status">{aviso}</p>}
+      {!mostrarPorPrazo&&grupos.length>0&&<select className="atalhoC" aria-label="Ir para jornada" value="" onChange={e=>{const el=document.getElementById('ronda-'+e.target.value);if(el){el.open=true;el.scrollIntoView({block:'start'})}}}><option disabled value="">Ir para jornada</option>{grupos.map((g,i)=><option key={g.id} value={g.id}>{i===0?'Atual · ':''}J{g.numero} · {g.estado}</option>)}</select>}
       <header className="pl-jogos-header">
         <p className="pl-jogos-kicker">Centro de jogos</p>
         <h2 className="pl-jogos-titulo">Os meus prognósticos</h2>
@@ -502,11 +505,11 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
             ? 'Não tens rascunhos com prazo aberto.'
             : 'Não existem jogos para o filtro selecionado.'}</p>
       ) : (
-        grupos.map(jornada => (
-          <details key={jornada.id} open className="pl-jornada">
+        grupos.map((jornada,i) => (
+          <details key={jornada.id} id={'ronda-'+jornada.id} open={i===0||jornada.jogos.some(j=>j.id===jogoDaLigacao)} className="pl-jornada">
             <summary className="pl-jornada-summary">
               <span className="pl-jornada-identidade"><IconePainel nome="jornadas" tamanho={19} /><strong>{jornada.nome || `Jornada ${jornada.numero}`}</strong></span>
-              <span className="pl-jornada-total">{jornada.jogos.length} {jornada.jogos.length === 1 ? 'jogo' : 'jogos'}</span>
+              <span className="pl-jornada-total">{jornada.estado} · {jornada.jogos.filter(j=>porPrognosticar.has(j.id)).length} pend. · {jornada.jogos.length} {jornada.jogos.length === 1 ? 'jogo' : 'jogos'}</span>
               <span className="pl-jornada-seta"><IconePainel nome="avancar" tamanho={17} /></span>
             </summary>
 
@@ -697,3 +700,4 @@ function JogosParticipante({ competicaoId, jogoDaLigacao, filtroInicial = 'todos
 }
 
 export default JogosParticipante
+

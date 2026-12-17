@@ -39,6 +39,7 @@ function PainelParticipante({ pedidoNotificacoes = 0, atualizarSino, naoLidasTot
   useEffect(() => {
     if (pedidoNotificacoes > 0) setPagina('notificacoes')
   }, [pedidoNotificacoes])
+  const [nomeLiga,setNomeLiga]=useState('')
   const [competicaoId, setCompeticaoId] = useState(null)
   const [aCarregarCompeticao, setACarregarCompeticao] = useState(true)
   const [erroCompeticao, setErroCompeticao] = useState('')
@@ -54,7 +55,7 @@ useEffect(() => {
   async function carregarCompeticaoAtiva() {
     const { data, error } = await supabase
       .from('competitions')
-      .select('id')
+      .select('id,name')
       .eq('active', true)
       .limit(2)
 
@@ -63,6 +64,7 @@ useEffect(() => {
     if (error) {
       setErroCompeticao('Não foi possível carregar a competição ativa.')
     } else if (data?.length === 1) {
+      setNomeLiga(data[0].name)
       setCompeticaoId(data[0].id)
     } else {
       setErroCompeticao('Não foi possível identificar uma única competição ativa.')
@@ -101,9 +103,9 @@ useEffect(() => {
     prognosticos: <JogosParticipante abrir={abrir} competicaoId={competicaoId} jogoDaLigacao={destino?.tipo === 'jogo' ? destino.id : null} />,
     'prognosticos-pendentes': <JogosParticipante abrir={abrir} competicaoId={competicaoId} filtroInicial="por-prognosticar" />,
     'proximo-jogo': <JogosParticipante abrir={abrir} competicaoId={competicaoId} jogoDaLigacao={alvoDoPainel} />,
-    liga: <Liga competicaoId={competicaoId} jornadaInicial={destino?.tipo === 'jornada' ? destino.id : alvoDoPainel} abrirPerfil={id => abrir('perfil', id)} />,
+    liga: <Liga comparar={id=>abrir("estatisticas",id)} competicaoId={competicaoId} jornadaInicial={destino?.tipo === 'jornada' ? destino.id : alvoDoPainel} abrirPerfil={id => abrir('perfil', id)} />,
     perfil: <PerfilJogador key={competicaoId + ':' + (alvoDoPainel || 'eu')} competicaoId={competicaoId} jogadorInicial={alvoDoPainel} abrir={abrir} />,
-    estatisticas: <Estatisticas competicaoId={competicaoId} />,
+    estatisticas: <Estatisticas key={alvoDoPainel || "eu"} inicial={alvoDoPainel} abrir={abrir} competicaoId={competicaoId} />,
     duelo: <Duelo key={JSON.stringify(alvoDoPainel)} competicaoId={competicaoId} adversarioInicial={typeof alvoDoPainel === 'object' ? alvoDoPainel?.jogadorId : alvoDoPainel} epocaInicial={alvoDoPainel?.epocaId} />,
     conquistas: <Conquistas competicaoId={competicaoId} />,
     notificacoes: <Notificacoes atualizarSino={atualizarSino} naoLidasTotal={naoLidasTotal}
@@ -127,7 +129,7 @@ useEffect(() => {
       {pagina !== 'inicio' && <header className="pl-header">
         <div className="pl-logo">
           <div>
-            <h1>A tua liga</h1>
+            <h1>{secaoAtual?.nome || "A tua liga"}</h1>
             <p className="pl-subtitle">Predict League · A tua competição</p>
           </div>
         </div>
@@ -139,7 +141,7 @@ useEffect(() => {
       {erroCompeticao && <p className="pl-info pl-info-error" role="alert">{erroCompeticao}</p>}
       {pagina === 'inicio' ? (
         <>
-          <InicioPainel resumo={resumo} aCarregar={aCarregarCompeticao || (Boolean(competicaoId) && aCarregarResumo)}
+          <InicioPainel nomeLiga={nomeLiga} resumo={resumo} aCarregar={aCarregarCompeticao || (Boolean(competicaoId) && aCarregarResumo)}
             erro={erroResumo} competicaoId={competicaoId} abrir={abrir} atualizacao={atualizacao} atualizar={atualizarInicio} />
           <SecoesPainel secoes={secoes} abrir={abrir} estaDisponivel={estaDisponivel} />
         </>
@@ -161,3 +163,4 @@ useEffect(() => {
 }
 
 export default PainelParticipante
+

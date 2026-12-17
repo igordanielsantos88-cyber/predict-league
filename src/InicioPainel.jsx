@@ -89,6 +89,7 @@ function UltimaJornada({ competicaoId, abrir, atualizacao }) {
       <button type="button" className="pl-home-secondary" onClick={() => abrir('liga', estado.jornadaId)}>
         Ver resumo da jornada <IconePainel nome="avancar" tamanho={18} />
       </button>
+      <button className="pl-home-secondary" onClick={()=>abrir('estatisticas','liga')}>Rescaldo e partilha</button>
     </section>
   )
 }
@@ -139,7 +140,7 @@ function ResumoJogador({ resumo, aCarregar, erro, competicaoId, abrir }) {
   )
 }
 
-export default function InicioPainel({ resumo, aCarregar, erro, competicaoId, abrir, atualizar, atualizacao }) {
+export default function InicioPainel({ nomeLiga,resumo, aCarregar, erro, competicaoId, abrir, atualizar, atualizacao }) {
   const mostrarCalendario = Boolean(competicaoId) && !aCarregar && !erro
   const proximoPendente = mostrarCalendario && resumo.proximoPendente
   const jogo = proximoPendente || (mostrarCalendario && resumo.proximos[0])
@@ -174,7 +175,7 @@ export default function InicioPainel({ resumo, aCarregar, erro, competicaoId, ab
   return (
     <main className="pl-home">
       <header className="pl-home-header">
-        <div><p className="pl-home-kicker">A tua competição</p><h1>A tua liga</h1><p className="pl-home-muted">Acompanha os jogos e sobe na classificação.</p></div>
+        <div><p className="pl-home-kicker">{nomeLiga||'A tua competição'}</p><h1>{resumo.nome?'Olá, '+resumo.nome:'A tua liga'}</h1>{resumo.pontos!=null&&<p className="pl-home-muted">{resumo.posicao}.º · {resumo.pontos} pts · {resumo.lider-resumo.pontos} pts do líder</p>}</div>
         <button type="button" className="pl-refresh pl-home-refresh" disabled={aCarregar || !competicaoId} onClick={atualizar}>
           <IconePainel nome="atualizar" tamanho={18} /><span>Atualizar</span>
         </button>
@@ -182,6 +183,7 @@ export default function InicioPainel({ resumo, aCarregar, erro, competicaoId, ab
       {erro && <p className="pl-home-error" role="alert">Não foi possível atualizar o resumo. Tenta novamente.</p>}
       <button type="button" className="pl-home-perfil" disabled={!competicaoId} onClick={() => abrir('perfil')}><span className="pl-home-icon"><IconePainel nome="perfil" tamanho={23} /></span><span><strong>O meu perfil</strong><small>Estatísticas, medalhas e recordes</small></span><IconePainel nome="avancar" tamanho={18} /></button>
       <div className="pl-home-grid">
+        {!aCarregar&&!erro&&resumo.totalFuturos>0&&<section className="destaqueC"><small>JOGOS FUTUROS</small><h2>{resumo.totalFuturos-resumo.porFazer} de {resumo.totalFuturos} palpites</h2><progress max={resumo.totalFuturos} value={resumo.totalFuturos-resumo.porFazer}/><button className="pl-gold-button" onClick={()=>abrir(resumo.porFazer?'prognosticos-pendentes':'prognosticos')}>{resumo.porFazer?'Preencher palpites':'Ver os meus palpites'} →</button></section>}
         <section className="pl-home-card pl-home-hero" aria-labelledby="pl-home-jogo" aria-busy={aCarregar}>
           <div className="pl-home-card-heading">
             <div><p className="pl-home-kicker">Centro de jogos</p>
@@ -252,3 +254,4 @@ export default function InicioPainel({ resumo, aCarregar, erro, competicaoId, ab
 function DataJogoHora({ kickoff }) {
   return kickoff && Number.isFinite(Date.parse(kickoff)) ? horaLisboa.format(new Date(kickoff)) : 'VS'
 }
+

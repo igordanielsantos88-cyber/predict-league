@@ -1,3 +1,4 @@
+import CentroC from './CentroC'
 import DestaquesEpoca, { EvolucaoClassificacao } from './DestaquesEpoca'
 import { competicoes } from './competicoesOficiais'
 import { useEffect, useId, useState } from 'react'
@@ -296,7 +297,7 @@ function PaineisEstatisticas({ competicaoId, dados, aba, id, desempenhoVisitado 
   )
 }
 
-export default function Estatisticas({ competicaoId }) {
+export default function Estatisticas({ competicaoId, inicial, abrir }) {
   const id = useId()
   const [aba, setAba] = useState('resumo')
   const [desempenhoVisitado, setDesempenhoVisitado] = useState(false)
@@ -361,7 +362,7 @@ export default function Estatisticas({ competicaoId }) {
 
   return (
     <div className="pl-estatisticas">
-      <header className="pl-estatisticas-header"><p className="pl-estatisticas-kicker">Centro de análise</p><h2 className="pl-estatisticas-titulo">O meu desempenho</h2><p>Descobre os teus pontos fortes e acompanha a tua evolução.</p></header>
+      <header className="pl-estatisticas-header"><p className="pl-estatisticas-kicker">Centro de análise</p><h2 className="pl-estatisticas-titulo">Estatísticas</h2><p>Descobre os teus pontos fortes e acompanha a tua evolução.</p></header>
       <div className="pl-estatisticas-controlos">
         {epocas.length > 0 && <>
           <label htmlFor="pl-estatisticas-epoca">Época</label>
@@ -378,6 +379,8 @@ export default function Estatisticas({ competicaoId }) {
       {aCarregar && <p role="status">A carregar estatísticas...</p>}
       {erro && <div className="pl-estatisticas-erro" role="alert">{erro}</div>}
       {dados && <>
+        {!epocaId && !dados.epoca.teste && <CentroC key={chave} c={competicaoId} s={dados.epoca.id} uid={dados.utilizadorId} inicial={inicial} abrir={abrir}/>}
+        <h3>O meu desempenho</h3>
         {dados.epoca.teste && <div className="pl-estatisticas-teste">
           <strong>Época de teste: {dados.epoca.nome}</strong><br />
           Estes dados servem para validar a aplicação e não contam para o ranking histórico oficial.
@@ -398,3 +401,4 @@ export default function Estatisticas({ competicaoId }) {
     </div>
   )
 }
+

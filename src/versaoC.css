@@ -1,0 +1,220 @@
+:root[data-tema] {
+  --pl-fundo: #080f1c;
+  --pl-superficie: #101c30;
+  --pl-superficie-elevada: #1a2c46;
+  --pl-ouro: #ffd17e;
+  --pl-raio-cartao: 20px;
+}
+:root[data-tema='claro'] {
+  color-scheme: light;
+  --pl-fundo: #eef3fa;
+  --pl-superficie: white;
+  --pl-superficie-elevada: #e6edf7;
+  --pl-borda: #b3c2d6;
+  --pl-texto: #10213a;
+  --pl-secundario: #42536a;
+  --pl-ouro: #814700;
+  --pl-ouro-forte: #653900;
+  --pl-ouro-suave: #fff1d2;
+  --pl-sobre-ouro: white;
+  --pl-sucesso: #146540;
+  --pl-erro: #ae2231;
+}
+[data-tema='claro']
+  :is(.pl-dashboard, .pl-topbar)
+  :is(
+    section,
+    article,
+    details,
+    header,
+    nav,
+    summary,
+    button,
+    input,
+    select,
+    textarea,
+    table,
+    td,
+    th,
+    [class*='card'],
+    [class*='resumo'],
+    [class*='linha']
+  ) {
+  background: var(--pl-superficie);
+  color: var(--pl-texto);
+  border-color: var(--pl-borda);
+}
+[data-tema='claro']
+  .pl-dashboard
+  :is(h1, h2, h3, h4, p, small, strong, span, label) {
+  color: var(--pl-texto);
+}
+[data-tema='claro'] .pl-topbar {
+  background: white;
+  color: var(--pl-texto);
+}
+.pl-dashboard .pl-barra {
+  background: var(--pl-superficie);
+}
+.pl-dashboard .pl-barra button {
+  font-size: clamp(10px, 2.7vw, 12px);
+  padding-inline: 1px;
+}
+.pl-dashboard .pl-barra button[aria-current='page'],
+.centroC button[aria-pressed='true'],
+.pl-dashboard .destaqueC button {
+  background: var(--pl-ouro);
+  color: var(--pl-sobre-ouro);
+  border-radius: 14px;
+}
+.pl-dashboard .pl-barra button[aria-current='page'] span {
+  color: inherit;
+}
+.centroC,
+.centroC form {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.centroC {
+  margin: 14px auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.centroC :is(section, details),
+.destaqueC {
+  padding: 16px;
+  background: var(--pl-superficie);
+  border: 1px solid var(--pl-borda);
+  border-radius: 18px;
+  min-width: 0;
+}
+.centroC details details {
+  padding: 8px;
+  margin-block: 8px;
+}
+.centroC summary {
+  cursor: pointer;
+  font-weight: 700;
+  line-height: 1.4;
+  padding-block: 12px;
+}
+.centroC :is(button, input, select),
+.atalhoC,
+.compararC {
+  font: inherit;
+  min-height: 44px;
+  background: var(--pl-superficie-elevada);
+  color: var(--pl-texto);
+  padding: 8px;
+  border: 1px solid var(--pl-borda);
+  border-radius: 12px;
+  max-width: 100%;
+  margin-block: 3px;
+}
+.centroC :is(input, select),
+.atalhoC {
+  display: block;
+  width: 100%;
+  font-size: 16px;
+}
+.centroC h3,
+.centroC strong,
+.destaqueC small,
+.compararC {
+  color: var(--pl-ouro);
+}
+.centroC p {
+  font-size: 14px;
+}
+.centroC section,
+.pl-dashboard .destaqueC {
+  background:
+    radial-gradient(ellipse at right top, #24619c44, transparent 70%),
+    var(--pl-superficie);
+}
+.destaqueC {
+  grid-column: 1/-1;
+  text-align: left;
+}
+.destaqueC h2 {
+  margin: 8px auto;
+}
+.destaqueC button {
+  width: 100%;
+}
+.centroC progress,
+.destaqueC progress {
+  display: block;
+  width: 100%;
+  height: 10px;
+  accent-color: var(--pl-ouro);
+  margin: 10px 0 16px;
+}
+.abasC {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 0.7fr;
+  gap: 4px;
+  font-size: 13px;
+}
+.matriz {
+  overflow: auto;
+  max-height: 55vh;
+}
+.matriz th {
+  position: sticky;
+  left: 0;
+  background: var(--pl-superficie);
+  font-size: 12px;
+  min-width: 72px;
+}
+.matriz thead th {
+  top: 0;
+  z-index: 1;
+}
+.matriz td button {
+  font-size: 13px;
+  min-width: 76px;
+}
+.pl-jornada {
+  scroll-margin-top: 85px;
+}
+.pl-jornada-summary {
+  flex-wrap: wrap;
+}
+.compararC {
+  font-size: 12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .pl-dashboard * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+@media (min-width: 761px) {
+  .pl-dashboard .pl-barra {
+    display: flex;
+    position: fixed;
+    bottom: 16px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 50;
+    padding: 6px;
+    border: 1px solid var(--pl-borda);
+    border-radius: 18px;
+    box-shadow: var(--pl-sombra);
+  }
+  .pl-dashboard .pl-barra button {
+    display: grid;
+    justify-items: center;
+    min-width: 90px;
+    padding: 8px;
+    color: var(--pl-texto);
+    background: var(--pl-superficie);
+    border: 0;
+  }
+  .pl-dashboard.pl-dashboard {
+    padding-bottom: 120px;
+  }
+}

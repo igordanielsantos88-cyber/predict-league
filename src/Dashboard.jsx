@@ -46,6 +46,7 @@ function Dashboard({ pedidoNotificacoes = 0, atualizarSino, naoLidasTotal, desti
   useEffect(() => {
     if (pedidoNotificacoes > 0) setPagina('notificacoes')
   }, [pedidoNotificacoes])
+  const [nomeLiga,setNomeLiga]=useState('')
   const [competicaoId, setCompeticaoId] = useState(null)
   const [alvoDoPainel, setAlvoDoPainel] = useState(null)
   const [erroCompeticao, setErroCompeticao] = useState('')
@@ -62,7 +63,7 @@ function Dashboard({ pedidoNotificacoes = 0, atualizarSino, naoLidasTotal, desti
     async function carregarCompeticaoAtiva() {
       const { data, error } = await supabase
         .from('competitions')
-        .select('id')
+        .select('id,name')
         .eq('active', true)
         .limit(2)
 
@@ -74,7 +75,8 @@ function Dashboard({ pedidoNotificacoes = 0, atualizarSino, naoLidasTotal, desti
       } else if (data.length > 1) {
         setErroCompeticao('Existem várias competições ativas. É necessário escolher uma antes de continuar.')
       } else {
-        setCompeticaoId(data[0].id)
+        setNomeLiga(data[0].name)
+      setCompeticaoId(data[0].id)
         setErroCompeticao('')
       }
       setACarregarCompeticao(false)
@@ -111,13 +113,13 @@ function Dashboard({ pedidoNotificacoes = 0, atualizarSino, naoLidasTotal, desti
     prognosticos: <JogosParticipante abrir={abrir} competicaoId={competicaoId} jogoDaLigacao={destino?.tipo === 'jogo' ? destino.id : null} />,
     'prognosticos-pendentes': <JogosParticipante abrir={abrir} competicaoId={competicaoId} filtroInicial="por-prognosticar" />,
     'proximo-jogo': <JogosParticipante abrir={abrir} competicaoId={competicaoId} jogoDaLigacao={alvoDoPainel} />,
-    liga: <Liga competicaoId={competicaoId} jornadaInicial={destino?.tipo === 'jornada' ? destino.id : alvoDoPainel} abrirPerfil={id => abrir('perfil', id)} />,
+    liga: <Liga comparar={id=>abrir("estatisticas",id)} competicaoId={competicaoId} jornadaInicial={destino?.tipo === 'jornada' ? destino.id : alvoDoPainel} abrirPerfil={id => abrir('perfil', id)} />,
     perfil: <PerfilJogador key={competicaoId + ':' + (alvoDoPainel || 'eu')} competicaoId={competicaoId} jogadorInicial={alvoDoPainel} abrir={abrir} />,
     jornadas: <Jornadas competicaoId={competicaoId} />,
     'jornadas-por-fechar': <Jornadas competicaoId={competicaoId} soPorFecharInicial />,
 
     participantes: <Participantes competicaoId={competicaoId} />,
-    estatisticas: <Estatisticas competicaoId={competicaoId} />,
+    estatisticas: <Estatisticas key={alvoDoPainel || "eu"} inicial={alvoDoPainel} abrir={abrir} competicaoId={competicaoId} />,
     duelo: <Duelo key={JSON.stringify(alvoDoPainel)} competicaoId={competicaoId} adversarioInicial={typeof alvoDoPainel === 'object' ? alvoDoPainel?.jogadorId : alvoDoPainel} epocaInicial={alvoDoPainel?.epocaId} />,
     conquistas: <Conquistas competicaoId={competicaoId} />,
     notificacoes: <Notificacoes atualizarSino={atualizarSino} naoLidasTotal={naoLidasTotal} />,
@@ -143,7 +145,7 @@ function Dashboard({ pedidoNotificacoes = 0, atualizarSino, naoLidasTotal, desti
       {pagina !== 'inicio' && !emAdministracao && <header className="pl-header">
         <div className="pl-logo">
           <div>
-            <h1>A tua liga</h1>
+            <h1>{secaoAtual?.nome || "A tua liga"}</h1>
             <p className="pl-subtitle">Predict League · A tua competição</p>
           </div>
         </div>
@@ -158,7 +160,7 @@ function Dashboard({ pedidoNotificacoes = 0, atualizarSino, naoLidasTotal, desti
       {pagina === 'inicio' ? (
         <>
           <AtalhoAdministracao abrir={abrir} />
-          <InicioPainel resumo={resumo} aCarregar={aCarregarCompeticao || (Boolean(competicaoId) && aCarregarResumo)}
+          <InicioPainel nomeLiga={nomeLiga} resumo={resumo} aCarregar={aCarregarCompeticao || (Boolean(competicaoId) && aCarregarResumo)}
             erro={erroResumo} competicaoId={competicaoId} abrir={abrir} atualizacao={atualizacao} atualizar={atualizarInicio} />
           <SecoesPainel secoes={secoesJogador} abrir={abrir} estaDisponivel={estaDisponivel} />
         </>
@@ -183,3 +185,4 @@ function Dashboard({ pedidoNotificacoes = 0, atualizarSino, naoLidasTotal, desti
 }
 
 export default Dashboard
+

@@ -18,6 +18,8 @@ export async function obterResumoInicio(competicaoId, signal) {
   const tabela = classificacao.data || []
   const indice = tabela.findIndex(jogador => jogador.user_id === user.id)
   const resumo = {
+    nome: tabela[indice]?.jogador,
+    lider: tabela[0]?.pontos,
     posicao: indice >= 0 ? indice + 1 : null,
     pontos: indice >= 0 ? Number(tabela[indice].pontos) : null,
     proximos: [],
@@ -62,3 +64,4 @@ export async function obterResumoInicio(competicaoId, signal) {
     proximoPendente: pendentes[0] ?? null,
   }
 }
+

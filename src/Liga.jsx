@@ -221,7 +221,7 @@ function ResumoJornada({ competicaoId, jornadaId, nome }) {
   )
 }
 
-function Liga({ competicaoId, jornadaInicial, abrirPerfil }) {
+function Liga({ competicaoId, jornadaInicial, abrirPerfil, comparar }) {
   const [tipoClassificacao, setTipoClassificacao] = useState(jornadaInicial ? 'jornada' : 'geral')
   const [selecao, setSelecao] = useState({ competicaoId: null, id: '' })
   const [recarregar, setRecarregar] = useState(0)
@@ -556,10 +556,10 @@ function Liga({ competicaoId, jornadaInicial, abrirPerfil }) {
                               <AvatarJogador nome={jogador.jogador} />
                               <div className="pl-liga-jogador-info">
                                 <span className="pl-liga-jogador-nome">{jogador.jogador}</span>{souEu && <span className="pl-liga-eu-etiqueta">Tu</span>}
-                                <small className="pl-liga-detalhe-movel">{jogador.jogos_pontuados} jogos · {calcularPrecisao(jogador)} precisão</small>
+                                <small className="pl-liga-detalhe-movel">{Number(classificacaoVisivel[0].pontos)-Number(jogador.pontos)} pts do líder · {jogador.jogos_pontuados} jogos · {calcularPrecisao(jogador)} precisão</small>
                               </div>
                               <IconePainel nome="avancar" tamanho={13} />
-                            </button>
+                            </button>{!souEu && <button className="compararC" onClick={()=>comparar(jogador.user_id)}>Comparar</button>}
                           </td>
 
                           <td className="pl-liga-coluna-extra">{jogador.jogos_pontuados}</td>
@@ -587,3 +587,4 @@ function Liga({ competicaoId, jornadaInicial, abrirPerfil }) {
 }
 
 export default Liga
+

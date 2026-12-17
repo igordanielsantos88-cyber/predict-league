@@ -5,6 +5,8 @@ import PainelParticipante from './PainelParticipante'
 import { prepararSaidaPush, concluirSaidaPush, vigiarSessaoPush } from './push'
 import IconePainel, { MarcaPredictLeague } from './IconePainel'
 import './App.css'
+import './versaoC.css'
+import { preferencias } from './preferenciasC'
 import { acessoDoPerfil, criarControloSessao, falhaTemporaria } from './regrasCompeticao'
 
 
@@ -36,6 +38,10 @@ function App() {
   const [reporLigacao, setReporLigacao] = useState(false)
   const repetir = useRef(null)
   const [acesso, setAcesso] = useState(null)
+  useEffect(()=>{
+    document.documentElement.dataset.tema=acesso?.id && preferencias(acesso.id).tema==='claro'?'claro':'escuro'
+    return ()=>{delete document.documentElement.dataset.tema}
+  },[acesso?.id])
   const administrador = acesso?.papel === 'admin'
   const participante = acesso?.papel === 'participant'
   const [aVerificarSessao, setAVerificarSessao] = useState(true)
@@ -468,3 +474,4 @@ function App() {
 }
 
 export default App
+

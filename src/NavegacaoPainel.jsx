@@ -4,12 +4,12 @@ import IconePainel from './IconePainel'
 const itens = [
   ['inicio', 'Início'],
   ['prognosticos', 'Jogos'],
-  ['liga', 'Classificação'],
-  ['notificacoes', 'Avisos'],
-  ['mais', 'Mais'],
+  ['liga', 'Tabela'],
+  ['estatisticas', 'Estatísticas'],
+  ['perfil', 'Perfil'],
 ]
 
-export function BarraPainel({ pagina, abrir, naoLidas }) {
+export function BarraPainel({ pagina, abrir }) {
   const selecionado = ['proximo-jogo', 'prognosticos-pendentes'].includes(pagina) ? 'prognosticos'
     : itens.some(([id]) => id === pagina) ? pagina : 'mais'
 
@@ -17,10 +17,10 @@ export function BarraPainel({ pagina, abrir, naoLidas }) {
     <nav className="pl-barra" aria-label="Navegação principal">
       {itens.map(([id, nome]) => (
         <button type="button" key={id} aria-current={id === selecionado ? 'page' : undefined}
-          aria-label={id === 'notificacoes' && naoLidas > 0 ? `Avisos (${naoLidas} por ler)` : nome}
+          aria-label={nome}
           onClick={() => abrir(id)}>
           <span className="pl-barra-icone" aria-hidden="true"><IconePainel nome={id} />
-            {id === 'notificacoes' && naoLidas > 0 && <small>{naoLidas > 99 ? '99+' : naoLidas}</small>}
+            
           </span>
           <span>{nome}</span>
         </button>
@@ -47,3 +47,4 @@ export function SecoesPainel({ secoes, abrir, estaDisponivel, outras = false }) 
     </section>
   )
 }
+
