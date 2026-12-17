@@ -218,3 +218,73 @@
     padding-bottom: 120px;
   }
 }
+:root[data-tema='claro']
+  .pl-dashboard
+  :is(
+    .pl-jogos-resumo-numeros > div,
+    .pl-home-metric,
+    .pl-home-round-numbers > div,
+    .pl-liga-numero,
+    .pl-liga-distancia,
+    .pl-home-deadline,
+    .pl-jogo-resultado,
+    .pl-jogo-cartao,
+    .pl-jogo-outros,
+    .pl-emblema,
+    .pl-liga-avatar,
+    .pl-liga-posicao-numero,
+    .pl-liga-podio-posicao,
+    .pl-liga-movimento,
+    .pl-jogos-filtro-count,
+    .pl-home-status,
+    .pl-jogo-linha-estado,
+    .pl-palpite-estado,
+    .pl-liga-eu-etiqueta
+  ) {
+  background: var(--pl-superficie-elevada);
+  color: var(--pl-texto);
+}
+:root[data-tema='claro']
+  .pl-dashboard
+  :is(
+    .pl-home-status.pendente,
+    .pl-jogo-linha-estado.pendente,
+    .pl-liga-podio-jogador.lugar-1,
+    .pl-liga-eu-etiqueta
+  ) {
+  background: var(--pl-ouro-suave);
+  color: var(--pl-ouro);
+}
+:root[data-tema='claro']
+  .pl-dashboard
+  button:is(
+    [aria-pressed='true'],
+    [aria-current='page'],
+    .pl-gold-button,
+    .pl-liga-filtro.ativo,
+    .pl-home-primary
+  ) {
+  background: var(--pl-ouro);
+  color: var(--pl-sobre-ouro);
+}
+:root[data-tema='claro']
+  .pl-dashboard
+  button:is([aria-current='page'], .pl-gold-button, .pl-home-primary)
+  span {
+  color: inherit;
+}
+.centroC svg {
+  width: 100%;
+  display: block;
+}
+.centroC button {
+  cursor: pointer;
+}
+.centroC :focus-visible {
+  outline: 3px solid var(--pl-ouro);
+  outline-offset: 2px;
+}
+.centroC .comparacaoC {
+  border-left: 3px solid var(--pl-ouro);
+  padding-left: 12px;
+}

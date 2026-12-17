@@ -1,3 +1,10 @@
+import { supabase } from './supabase'
+import {
+  movimentos,
+  quadroEquipa,
+  destaquesEquipa,
+  rescaldo,
+} from './recordesC.js'
 import { useEffect, useState, useMemo } from 'react'
 import {
   intervalo,
@@ -21,6 +28,34 @@ function resumo(a) {
     ' exatos · ' +
     pct(a.t, a.n) +
     ' de acerto'
+  )
+}
+function Forma({ x }) {
+  const js = x.jornadas
+  if (!js.length) return null
+  let atual = 0,
+    recorde = 0
+  for (const y of x.xs) {
+    atual = y.p ? atual + 1 : 0
+    recorde = Math.max(recorde, atual)
+  }
+  const pontos = js.map((j) => j.p)
+  return (
+    <div className="comparacaoC">
+      <strong>{x.nome}</strong>
+      <p>
+        {(soma(js, 'p') / js.length).toFixed(2)} pts por jornada com
+        participação · melhor {Math.max(...pontos)} · pior {Math.min(...pontos)}{' '}
+        · sequência máxima de {recorde} palpites a pontuar
+      </p>
+      <small>Últimas jornadas concluídas com participação</small>
+      {js.slice(-5).map((j) => (
+        <p key={j.nome}>
+          J{j.nome} <meter min="0" max={Math.max(1, ...pontos)} value={j.p} />{' '}
+          {j.p} pts
+        </p>
+      ))}
+    </div>
   )
 }
 function Frente({ a, b, par }) {
@@ -55,6 +90,23 @@ function Frente({ a, b, par }) {
           pts/jogo
         </p>
       ))}
+      <details>
+        <summary>Forma recente e pontos acumulados</summary>
+        <Forma x={a} />
+        <Forma x={b} />
+        <p>
+          Acumulado nos jogos em comum · {a.nome} / {b.nome}
+        </p>
+        {rondas.map((g, i) => {
+          const anteriores = rondas.slice(0, i + 1)
+          const p = soma(anteriores, 'p')
+          return (
+            <p key={g.nome}>
+              J{g.nome} · {p} / {p - valores[i]} pts
+            </p>
+          )
+        })}
+      </details>
       <svg
         viewBox="0 0 300 94"
         role="img"
@@ -111,7 +163,27 @@ function Frente({ a, b, par }) {
     </details>
   )
 }
-function Equipas({ xs }) {
+function CompararClube({ g, jogadores }) {
+  const lista = quadroEquipa(g, jogadores)
+  return (
+    <details>
+      <summary>Participantes · por média de pontos</summary>
+      <small>Destaques a partir de 5 palpites por pessoa</small>
+      {destaquesEquipa(lista).map(([k, n, v]) => (
+        <p key={k}>
+          <strong>{k}</strong> · {n} ({v})
+        </p>
+      ))}
+      {lista.map((x, i) => (
+        <p key={i}>
+          {x.nome} · {x.media.toFixed(2)} pts/jogo · {x.n} jogos · {x.v}{' '}
+          vitórias e {x.d} derrotas previstas · {pct(x.t, x.n)} de acerto
+        </p>
+      ))}
+    </details>
+  )
+}
+function Equipas({ xs, jogadores }) {
   const grupos = equipas(xs)
   const validos = grupos.filter((g) => g.n >= 5)
   const saldo = (g) => (soma(g.linhas, 'golos') - soma(g.linhas, 'reais')) / g.n
@@ -133,6 +205,7 @@ function Equipas({ xs }) {
             {g.nome} · {g.media.toFixed(2)} pts/jogo
           </summary>
           <p>{resumo(g)}</p>
+          {jogadores && <CompararClube g={g} jogadores={jogadores} />}
           <p>
             V / E / D previstos ·{' '}
             {[1, 0, -1]
@@ -167,24 +240,12 @@ function LigaC({ dados, escolher }) {
     })
     .filter((a) => a.pontos != null)
     .sort((a, b) => b.pontos - a.pontos || b.e - a.e)
-  const texto = linhas.length
-    ? 'Jornada ' +
-      ronda +
-      ' · ' +
-      linhas
-        .filter((a) => a.pontos === linhas[0].pontos && a.e === linhas[0].e)
-        .map((a) => a.nome)
-        .join(' e ') +
-      ' no topo com ' +
-      linhas[0].pontos +
-      ' pontos. A liga somou ' +
-      soma(linhas, 'e') +
-      ' exatos em ' +
-      soma(linhas, 'n') +
-      ' palpites.'
-    : ''
+  const texto = rescaldo(ronda, linhas, dados)
+  const mudancas = useMemo(() => movimentos(dados), [dados])
   const [aviso, setAviso] = useState('')
+  const [preview, ver] = useState(null)
   async function partilhar(guardar) {
+    setAviso('')
     try {
       const canvas = document.createElement('canvas')
       canvas.width = 1080
@@ -195,20 +256,39 @@ function LigaC({ dados, escolher }) {
       ctx.fillStyle = '#ffce73'
       ctx.font = 'bold 54px sans-serif'
       ctx.fillText('Predict League', 70, 130)
+      ctx.font = 'bold 34px sans-serif'
+      ctx.fillText('RESCALDO   /   J' + ronda, 720, 128, 280)
+      ctx.fillRect(70, 175, 940, 3)
       ctx.fillStyle = 'white'
       ctx.font = '44px sans-serif'
       let linha = '',
         y = 300
       for (const palavra of texto.split(' ')) {
         if (ctx.measureText(linha + palavra).width > 940) {
-          ctx.fillText(linha, 70, y)
+          ctx.fillText(linha, 70, y, 940)
           linha = ''
           y += 65
         }
         linha += palavra + ' '
       }
       if (y > 1280) throw Error()
-      ctx.fillText(linha, 70, y)
+      ctx.fillText(linha, 70, y, 940)
+      if (y < 800) {
+        ctx.fillStyle = '#182e4a'
+        ctx.fillRect(70, 850, 940, 340)
+        ctx.fillStyle = '#ffce73'
+        ctx.font = 'bold 32px sans-serif'
+        ctx.fillText('PALPITES', 130, 940)
+        ctx.fillText('EXATOS', 600, 940)
+        ctx.fillStyle = 'white'
+        ctx.font = 'bold 124px sans-serif'
+        ctx.fillText(String(soma(linhas, 'n')), 130, 1100, 380)
+        ctx.fillText(String(soma(linhas, 'e')), 600, 1100, 340)
+      }
+      if (guardar === 'preview') {
+        ver({ texto, url: canvas.toDataURL() })
+        return
+      }
       const ficheiro = new File(
         [await new Promise((ok) => canvas.toBlob(ok))],
         'jornada.png',
@@ -245,6 +325,28 @@ function LigaC({ dados, escolher }) {
             </select>
           </label>
           <p>{texto}</p>
+          <button
+            onClick={() =>
+              preview?.texto === texto ? ver(null) : partilhar('preview')
+            }
+          >
+            {preview?.texto === texto
+              ? 'Fechar cartão'
+              : 'Pré-visualizar cartão'}
+          </button>
+          {preview?.texto === texto && (
+            <img
+              style={{
+                display: 'block',
+                width: '100%',
+                maxWidth: 360,
+                borderRadius: 16,
+                margin: '12px auto',
+              }}
+              src={preview.url}
+              alt={texto}
+            />
+          )}
           <button onClick={() => partilhar(true)}>Guardar PNG</button>{' '}
           <button onClick={() => partilhar(false)}>Partilhar</button>
           {aviso}
@@ -345,6 +447,24 @@ function LigaC({ dados, escolher }) {
           diferença. Regularidade e vitórias exigem 3 jornadas concluídas com
           participação. Empates partilhados.
         </p>
+        <p>
+          Movimentos no intervalo desde a primeira jornada concluída. Igualdade
+          de pontos e exatos partilha o lugar.
+        </p>
+        {mudancas
+          .filter((x) =>
+            x.delta > 0
+              ? x.delta === mudancas[0].delta
+              : x.delta === mudancas.at(-1).delta,
+          )
+          .map((x, i) => (
+            <p key={i}>
+              <strong>
+                {x.delta > 0 ? 'Maior recuperação' : 'Maior queda'}
+              </strong>{' '}
+              · {x.nome} na J{x.r} · {x.antes}.º → {x.lugar}.º
+            </p>
+          ))}
         {destaques(dados).map(([nome, v, n], i) => (
           <p key={i}>
             <strong>{nome}</strong>
@@ -353,12 +473,12 @@ function LigaC({ dados, escolher }) {
           </p>
         ))}
       </details>
-      <Equipas xs={todos} />
+      <Equipas xs={todos} jogadores={jogadores} />
       <details>
         <summary>E se…? · simulação</summary>
         <p>
-          Variação face à posição oficial da época. Empates partilham a posição.
-          A projeção exclui quem não tem palpites.
+          Variação face à posição de referência da época. Empates partilham a
+          posição. A projeção exclui quem não tem palpites.
         </p>
         <select
           aria-label="Cenário"
@@ -381,7 +501,7 @@ function LigaC({ dados, escolher }) {
     </>
   )
 }
-export default function CentroC({ c, s, uid, inicial, abrir }) {
+export default function CentroC({ c, s, uid, inicial, abrir, nomeEpoca }) {
   const [aba, tab] = useState(
     inicial === 'liga' ? 'Liga' : inicial ? 'Participantes' : 'As minhas',
   )
@@ -397,6 +517,7 @@ export default function CentroC({ c, s, uid, inicial, abrir }) {
       s,
       uid,
       AbortSignal.any([ctrl.signal, AbortSignal.timeout(25000)]),
+      supabase,
     )
       .then((d) => {
         if (!ctrl.signal.aborted) set(d)
@@ -417,7 +538,7 @@ export default function CentroC({ c, s, uid, inicial, abrir }) {
   if (!dados)
     return (
       <p role="alert">
-        Comparação indisponível. Confirma a época ativa e atualiza os dados.
+        Comparação indisponível. Atualiza os dados da época selecionada.
       </p>
     )
   const { jogadores, pares } = dados
@@ -459,7 +580,8 @@ export default function CentroC({ c, s, uid, inicial, abrir }) {
         ))}
       </div>
       <small>
-        Época ativa · só jogos terminados · tendências incluem exatos
+        {nomeEpoca || 'Época ativa'} · só jogos terminados · tendências incluem
+        exatos
       </small>
       <details>
         <summary>

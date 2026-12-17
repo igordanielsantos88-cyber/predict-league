@@ -25,6 +25,9 @@ console.log(counts)
 assert.deepEqual(counts,{tabelas:24,vistas:7,rls:24,funcoes:87,triggers:16,politicas:22})
 await db.exec(ler('../migrations/20261213193000_idade_revisao.sql'))
 await db.exec(ler('ensaio.sql'))
+await db.exec(readFileSync('scripts/isolado/perfil-c.sql','utf8'))
+await db.exec(readFileSync('scripts/isolado/versao-c.sql','utf8'))
 console.log('OK: reconstrução e contratos locais')
 }catch(e){console.error(e.message,e.where,e.detail,e.position,ler('core.sql').slice(+e.position-70,+e.position+80));process.exitCode=1}
 finally{await db.close()}
+

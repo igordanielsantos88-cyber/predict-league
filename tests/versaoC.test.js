@@ -113,3 +113,133 @@ test('intervalo recalcula a matriz e preserva os totais da época', () => {
   assert.equal(f.pares[0].n, 3)
   assert.equal(d.pares[0].n, 6)
 })
+import {
+  movimentos,
+  quadroEquipa,
+  destaquesEquipa,
+  rescaldo,
+} from '../src/recordesC.js'
+test('movimentos acumulados partilham lugares e ignoram jornadas abertas', () => {
+  const jogadores = [
+    [3, 0, 9],
+    [0, 6, 0],
+    [0, 6, 0],
+  ].map((ps, i) => ({
+    nome: String(i),
+    jornadas: ps.map((p, j) => ({ nome: j + 1, p, e: 0 })),
+  }))
+  const lista = movimentos({ jogadores, completos: new Set([1, 2]) })
+  assert.deepEqual(
+    lista.map((x) => x.delta),
+    [1, 1, -2],
+  )
+})
+test('vitórias previstas invertem em casa e fora, sem perder empates', () => {
+  const clubes = equipas(d.todos)
+  const a = quadroEquipa(
+    clubes.find((x) => x.nome === 'Porto'),
+    d.jogadores,
+  )
+  const b = quadroEquipa(
+    clubes.find((x) => x.nome === 'Braga'),
+    d.jogadores,
+  )
+  assert.equal(a[0].v, 6)
+  assert.equal(b[0].d, 6)
+  assert.equal(destaquesEquipa(a)[0][1], 'a e b')
+  assert.deepEqual(destaquesEquipa([{ n: 4 }]), [])
+})
+test('rescaldo distingue empate, desempate por exatos e jornada sem pontos', () => {
+  const a = { nome: 'Ana', pontos: 3, e: 1, n: 1 },
+    b = { ...a, nome: 'Bia' }
+  assert.match(rescaldo(1, [a, b], d), /dividiram/)
+  assert.match(rescaldo(1, [a, { ...b, e: 0 }], d), /desempate/)
+  assert.match(rescaldo(1, [{ ...a, pontos: 0 }], d), /Ninguém/)
+  assert.equal(rescaldo(1, [], d), '')
+})
+import { carregar } from '../src/dadosC.js'
+function cliente(status, alterado = false) {
+  let leituras = 0
+  const geral = d.jogadores.map((x) => ({
+    user_id: x.id,
+    jogador: x.nome,
+    pontos: x.p,
+    resultados_exatos: x.e,
+    jogos_pontuados: x.n,
+  }))
+  const dados = {
+    seasons: { id: 's', status, is_test: false },
+    jornadas: rondas,
+    predictions: ps,
+    obter_classificacao: geral,
+  }
+  function consulta(k, param) {
+    const builder = {
+      select() {
+        return this
+      },
+      eq() {
+        return this
+      },
+      single() {
+        return this
+      },
+      order() {
+        return this
+      },
+      in(c, ids) {
+        assert.equal(c, 'match_id')
+        assert.equal(ids.length, 6)
+        return this
+      },
+      abortSignal() {
+        if (k === 'matches')
+          return { data: alterado && leituras++ > 0 ? [] : jogos }
+        if (k === 'obter_duelo') {
+          const jogadores = d.jogadores.map((x) => ({
+            id: x.id,
+            nome: x.nome,
+            pontos: x.p,
+            pontuados: x.n,
+            exatos: x.e,
+          }))
+          return {
+            data: {
+              competicaoId: 'c',
+              utilizadorId: 'a',
+              epoca: { id: 's' },
+              participantes: jogadores.slice(1),
+              jogadores: jogadores.filter(
+                (x) => x.id === 'a' || x.id === (param.p_opponent_id || 'b'),
+              ),
+            },
+          }
+        }
+        return { data: dados[k] }
+      },
+    }
+    return builder
+  }
+  return { from: consulta, rpc: consulta }
+}
+test('integração simulada da época ativa e arquivo por duelo', async () => {
+  for (const status of ['active', 'completed']) {
+    const r = await carregar(
+      'c',
+      's',
+      'a',
+      new AbortController().signal,
+      cliente(status),
+    )
+    assert.equal(r.pares.length, 3)
+    assert.equal(r.jogadores[0].p, 21)
+  }
+})
+test('não exibe comparações se o jogo mudar, a época for futura ou a conta não pertencer à liga', async () => {
+  for (const [u, c] of [
+    ['a', cliente('active', true)],
+    ['a', cliente('planned')],
+    ['fora', cliente('active')],
+  ])
+    await assert.rejects(carregar('c', 's', u, new AbortController().signal, c))
+})

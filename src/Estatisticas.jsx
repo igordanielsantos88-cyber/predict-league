@@ -379,7 +379,7 @@ export default function Estatisticas({ competicaoId, inicial, abrir }) {
       {aCarregar && <p role="status">A carregar estatísticas...</p>}
       {erro && <div className="pl-estatisticas-erro" role="alert">{erro}</div>}
       {dados && <>
-        {!epocaId && !dados.epoca.teste && <CentroC key={chave} c={competicaoId} s={dados.epoca.id} uid={dados.utilizadorId} inicial={inicial} abrir={abrir}/>}
+        {!dados.epoca.teste && <CentroC nomeEpoca={dados.epoca.nome} key={chave} c={competicaoId} s={dados.epoca.id} uid={dados.utilizadorId} inicial={inicial} abrir={abrir}/>}
         <h3>O meu desempenho</h3>
         {dados.epoca.teste && <div className="pl-estatisticas-teste">
           <strong>Época de teste: {dados.epoca.nome}</strong><br />
